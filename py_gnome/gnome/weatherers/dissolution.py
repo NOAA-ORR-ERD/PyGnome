@@ -66,7 +66,7 @@ class Dissolution(Weatherer):
         else:
             make_default_refs = True
 
-        super(Dissolution, self).__init__(make_default_refs=make_default_refs, **kwargs)
+        super().__init__(make_default_refs=make_default_refs, **kwargs)
 
         self.array_types.update({'area': gat('area'),
                                  'mass': gat('mass'),
@@ -84,14 +84,14 @@ class Dissolution(Weatherer):
             - let's only define this the first time
         '''
         if self.on:
-            super(Dissolution, self).prepare_for_model_run(sc)
+            super().prepare_for_model_run(sc)
             sc.mass_balance['dissolution'] = 0.0
 
     def prepare_for_model_step(self, sc, time_step, model_time):
         '''
             Set/update arrays used by dispersion module for this timestep
         '''
-        super(Dissolution, self).prepare_for_model_step(sc,
+        super().prepare_for_model_step(sc,
                                                         time_step,
                                                         model_time)
 

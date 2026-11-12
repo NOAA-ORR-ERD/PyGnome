@@ -72,7 +72,7 @@ class Process(GnomeId):
                              active
         :type active_range: 2-tuple of datetimes
         """
-        super(Process, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.on = on
         self._active = self.on
@@ -240,7 +240,7 @@ class PyMover(Mover):
 
         All kwargs passed on to super class
         """
-        super(PyMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.num_methods = {'RK4': self.get_delta_RK4,
                             'Euler': self.get_delta_Euler,
@@ -334,7 +334,7 @@ class CyMover(Mover):
 
         All kwargs passed on to super class
         """
-        super(CyMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # initialize variables here for readability, though self.mover = None
         # produces errors, so that is not initialized here
@@ -367,7 +367,7 @@ class CyMover(Mover):
         Uses super to invoke Mover class prepare_for_model_step and does a
         couple more things specific to CyMover.
         """
-        super(CyMover, self).prepare_for_model_step(sc, time_step,
+        super().prepare_for_model_step(sc, time_step,
                                                     model_time_datetime)
 
         if self.active:

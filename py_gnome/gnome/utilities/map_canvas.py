@@ -103,7 +103,7 @@ class MapCanvas(object):
 
         self.projection.set_scale(self.viewport, self.image_size)
         self.graticule = GridLines(self._viewport, self.projection)
-        super(MapCanvas, self).__init__()
+        super().__init__()
 
     def viewport_to_dict(self):
         '''

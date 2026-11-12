@@ -69,7 +69,7 @@ class AddLogger(object):
         # because old save files
         kwargs.pop('json_', None)
         try:
-            super(AddLogger, self).__init__(**kwargs)
+            super().__init__(**kwargs)
         # Due to super magic, the object __init__ does not always get
         #   called here but if it does, and there are kwargs, you get a
         #   TypeError trapping that allows a more meaningful message
@@ -213,7 +213,7 @@ class GnomeObjMeta(type):
         if '_instance_count' not in dct:
             dct['_instance_count'] = 0
 
-        newclass = super(GnomeObjMeta, cls).__new__(cls, name, parents, dct)
+        newclass = super().__new__(cls, name, parents, dct)
         create_signatures(newclass, newclass.__dict__)
 
         if hasattr(newclass.__init__, '__signature__'):
@@ -243,7 +243,7 @@ class GnomeId(AddLogger, metaclass=GnomeObjMeta):
             self.name = name
         self._appearance = _appearance
         self.array_types = dict()
-        super(GnomeId, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @property
     def all_array_types(self):

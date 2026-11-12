@@ -72,7 +72,7 @@ class WeatheringOutput(BaseMassBalanceOutputter):
 
         other arguments as defined in the Outputter class
         '''
-        super(WeatheringOutput, self).__init__(output_dir=output_dir,
+        super().__init__(output_dir=output_dir,
                                                **kwargs)
 
     def write_output(self, step_num, islast_step=False):
@@ -83,7 +83,7 @@ class WeatheringOutput(BaseMassBalanceOutputter):
         cloned models that are modeling weathering uncertainty do not include
         the uncertain spill container.
         '''
-        super(WeatheringOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if not self._write_step:
             return None

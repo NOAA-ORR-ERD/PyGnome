@@ -79,7 +79,7 @@ class SimpleMover(Mover):
         self.velocity = np.asarray(velocity, dtype=mover_type).reshape((3,))
 
         self.uncertainty_scale = uncertainty_scale
-        super(SimpleMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def __repr__(self):
         return "SimpleMover(velocity={!r}, uncertainty_scale={!r})".format(self.velocity,

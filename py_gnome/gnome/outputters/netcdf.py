@@ -331,7 +331,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
 
         # uncertain file is only written out if model is uncertain
 
-        super(NetCDFOutput, self).__init__(filename=filename,
+        super().__init__(filename=filename,
                                            surface_conc=surface_conc,
                                            # _middle_of_run,
                                            **kwargs)
@@ -562,7 +562,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         if not self.on:
             return
 
-        super(NetCDFOutput, self).prepare_for_model_run(model_start_time,
+        super().prepare_for_model_run(model_start_time,
                                                         spills, **kwargs)
 
         # this should have been called by the super class version
@@ -724,7 +724,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
 
         Use super to call base class write_output method
         """
-        super(NetCDFOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         # if self.on is False or not self._write_step:
         if self.on is False:
@@ -854,7 +854,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         internal variables.
 
         '''
-        super(NetCDFOutput, self).rewind()
+        super().rewind()
 
         self._start_idx = 0
         self._start_idx_u = 0
@@ -1024,7 +1024,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         return (arrays_dict, weathering_data)
 
     def to_dict(self, json_=None):
-        dict_ = super(NetCDFOutput, self).to_dict(json_)
+        dict_ = super().to_dict(json_)
         if json_ == 'save':
             dict_['filename'] = os.path.join('./', dict_['filename'])
         return dict_

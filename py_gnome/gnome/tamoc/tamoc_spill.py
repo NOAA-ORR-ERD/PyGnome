@@ -80,7 +80,7 @@ class TamocSpill(Spill):
         self.release_mass = amount
 
 
-        super(TamocSpill, self).__init__(num_elements=num_elements,
+        super().__init__(num_elements=num_elements,
                                          amount=amount,  # could be volume or mass
                                          units='kg',
                                          substance=self.substance,

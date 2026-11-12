@@ -47,7 +47,7 @@ class InitBaseClass(GnomeId):
         # knows about these array_types and can include them.
         # Make it a set since ElementType does a membership check in
         # set_newparticle_values()
-        super(InitBaseClass, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def initialize(self, num_new_particles, spill, data_arrays, substance):
         """
@@ -102,7 +102,7 @@ class InitWindages(InitBaseClass):
             only set at the beginning of the run.
         :type windage_persist: integer seconds
         """
-        super(InitWindages, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.windage_persist = windage_persist
         self.windage_range = windage_range
         self.array_types.update({'windages': gat('windages'),
@@ -150,7 +150,7 @@ class InitMassFromPlume(InitBaseClass):
         """
         update array_types
         """
-        super(InitMassFromPlume, self).__init__()
+        super().__init__()
         self.array_types['mass'] = gat('mass')
         self.name = 'mass'
 
@@ -212,7 +212,7 @@ class InitRiseVelFromDist(DistributionBase):
         (presumably, this function will also modify
         the array in some way)
         """
-        super(InitRiseVelFromDist, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         if distribution and hasattr(distribution, "set_values"):
             self.distribution = distribution
@@ -266,7 +266,7 @@ class InitRiseVelFromDropletSizeFromDist(DistributionBase):
         :param water_viscosity: 1.0e-6 [m^2/s]
         :type water_viscosity: float
         """
-        super(InitRiseVelFromDropletSizeFromDist, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         if distribution:
             self.distribution = distribution

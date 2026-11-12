@@ -253,7 +253,7 @@ class Model(GnomeId):
                              decide which UI views it should present.
         '''
         # making sure basic stuff is in place before properties are set
-        super(Model, self).__init__(name=name, **kwargs)
+        super().__init__(name=name, **kwargs)
         self.environment = OrderedCollection(dtype=Environment)
         self.movers = OrderedCollection(dtype=Mover)
         self.weatherers = OrderedCollection(dtype=Weatherer)
@@ -777,7 +777,7 @@ class Model(GnomeId):
         #Begin by attaching references to self. Model doesn't need any special
         #behavior, so just call super. If special behavior is necessary beyond
         #simply going for the first-in-line, it is defined here.
-        super(Model, self)._attach_default_refs(ref_dict)
+        super()._attach_default_refs(ref_dict)
 
         # gathering references IS OPTIONAL. If you are expecting relevant refs
         # to have already been collected by a parent, this may be skipped.
@@ -1403,7 +1403,7 @@ class Model(GnomeId):
         self.rewind()
 
     def __eq__(self, other):
-        check = super(Model, self).__eq__(other)
+        check = super().__eq__(other)
         if check:
             # also check the data in ordered collections
             if not isinstance(self.spills, other.spills.__class__):
@@ -1479,7 +1479,7 @@ class Model(GnomeId):
         save the data in the SpillContainer's if it is a mid-run save.
 
         '''
-        json_, saveloc, refs = super(Model, self).save(saveloc=saveloc,
+        json_, saveloc, refs = super().save(saveloc=saveloc,
                                                        refs=refs,
                                                        overwrite=overwrite)
 
@@ -1550,7 +1550,7 @@ class Model(GnomeId):
             # it's not a path, could be an open zip file, or ...
             pass
 
-        new_model = super(Model, cls).load(saveloc=saveloc,
+        new_model = super().load(saveloc=saveloc,
                                            filename=filename,
                                            refs=refs)
         # Since the model may have saved mid-run, need to try and load

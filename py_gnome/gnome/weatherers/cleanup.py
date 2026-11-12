@@ -100,7 +100,7 @@ class CleanUpBase(RemoveMass, Weatherer):
         self._efficiency = None
         self.efficiency = efficiency
 
-        super(CleanUpBase, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.array_types.update({'frac_water': gat('frac_water')})
 
@@ -254,7 +254,7 @@ class Skimmer(CleanUpBase):
 
         self.water = water
 
-        super(Skimmer, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         if any([isinstance(dt, InfDateTime) for dt in self.active_range]):
             raise TypeError('cleanup operations must have a valid datetime.  '
@@ -315,7 +315,7 @@ class Skimmer(CleanUpBase):
         code checks to see if any LEs are marked for skimming and if
         none are found, it marks them.
         '''
-        super(Skimmer, self).prepare_for_model_step(sc, time_step, model_time)
+        super().prepare_for_model_step(sc, time_step, model_time)
         if not self.active:
             return
 
@@ -447,7 +447,7 @@ class Burn(CleanUpBase):
         :param bool on: whether object is on or not for the run
 
         '''
-        super(Burn, self).__init__(active_range=active_range,
+        super().__init__(active_range=active_range,
                                    efficiency=efficiency,
                                    **kwargs)
 
@@ -583,7 +583,7 @@ class Burn(CleanUpBase):
            burned. The LEs marked for Burning are marked only once -
            during the very first step that the object becomes active
         '''
-        super(Burn, self).prepare_for_model_step(sc, time_step, model_time)
+        super().prepare_for_model_step(sc, time_step, model_time)
         if not self.active:
             return
 
@@ -777,7 +777,7 @@ class ChemicalDispersion(CleanUpBase):
         remaining kwargs include 'on' and 'name' and these are passed to base
         class via super
         '''
-        super(ChemicalDispersion, self).__init__(active_range=active_range,
+        super().__init__(active_range=active_range,
                                                  efficiency=efficiency,
                                                  **kwargs)
 
@@ -810,7 +810,7 @@ class ChemicalDispersion(CleanUpBase):
         2. mark LEs for removal
         3. set internal _rate attribute for mass removal [kg/sec]
         '''
-        super(ChemicalDispersion, self).prepare_for_model_step(sc,
+        super().prepare_for_model_step(sc,
                                                                time_step,
                                                                model_time)
         if not self.active:

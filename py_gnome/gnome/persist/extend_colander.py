@@ -213,7 +213,7 @@ class UnknownMappingSchema(MappingSchema):
 class LocalDateTime(DateTime):
     def __init__(self, *args, **kwargs):
         kwargs['default_tzinfo'] = kwargs.get('default_tzinfo', None)
-        super(LocalDateTime, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def strip_timezone(self, _datetime):
         if (_datetime and isinstance(_datetime, (datetime.datetime,
@@ -231,7 +231,7 @@ class LocalDateTime(DateTime):
         if isinstance(appstruct, datetime.datetime):
             appstruct = self.strip_timezone(appstruct)
 
-            return super(LocalDateTime, self).serialize(node, appstruct)
+            return super().serialize(node, appstruct)
         elif isinstance(appstruct, (inf_datetime.InfTime,
                                     inf_datetime.MinusInfTime)):
             return appstruct.isoformat()
@@ -240,7 +240,7 @@ class LocalDateTime(DateTime):
         if cstruct in ('inf', '-inf'):
             return inf_datetime.InfDateTime(cstruct)
         else:
-            dt = super(LocalDateTime, self).deserialize(node, cstruct)
+            dt = super().deserialize(node, cstruct)
 
             return self.strip_timezone(dt)
 
@@ -254,7 +254,7 @@ class DefaultTuple(Tuple):
     default values.
     """
     def serialize(self, node, appstruct):
-        items = super(DefaultTuple, self).serialize(node, appstruct)
+        items = super().serialize(node, appstruct)
 
         if items is null and node.children:
             items = tuple([field.default for field in node.children])
@@ -275,7 +275,7 @@ class NumpyFixedLen(Tuple):
         if appstruct is null:  # colander.null
             return null
 
-        return super(NumpyFixedLen, self).serialize(node, appstruct.tolist())
+        return super().serialize(node, appstruct.tolist())
 
     def deserialize(self, node, cstruct):
         if cstruct is null:
@@ -296,7 +296,7 @@ class NumpyArray(List):
         if appstruct is null:  # colander.null
             return null
 
-        return super(NumpyArray, self).serialize(node, np.array(appstruct).tolist())
+        return super().serialize(node, np.array(appstruct).tolist())
 
     def deserialize(self, node, cstruct):
         if cstruct is null:
@@ -339,13 +339,13 @@ class DatetimeValue2dArray(Sequence):
         series = list(zip(appstruct['time'].astype(object),
                      appstruct['value'].tolist()))
 
-        return super(DatetimeValue2dArray, self).serialize(node, series)
+        return super().serialize(node, series)
 
     def deserialize(self, node, cstruct):
         if cstruct is null:
             return null
 
-        items = (super(DatetimeValue2dArray, self)
+        items = (super()
                  .deserialize(node, cstruct, accept_scalar=False))
         timeseries = np.array(items, dtype=gnome.basic_types.datetime_value_2d)
 
@@ -363,13 +363,13 @@ class DatetimeValue1dArray(Sequence):
 
         appstruct = list(zip(appstruct['time'].astype(object), appstruct['value']))
 
-        return super(DatetimeValue1dArray, self).serialize(node, appstruct)
+        return super().serialize(node, appstruct)
 
     def deserialize(self, node, cstruct):
         if cstruct is null:
             return null
 
-        items = (super(DatetimeValue1dArray, self)
+        items = (super()
                  .deserialize(node, cstruct, accept_scalar=False))
 
         timeseries = np.array(items, dtype=gnome.basic_types.datetime_value_1d)
@@ -380,12 +380,12 @@ class NullableString(String):
     def serialize(self, node, appstruct):
         if appstruct is None:
             return str(None)
-        return super(NullableString, self).serialize(node, appstruct)
+        return super().serialize(node, appstruct)
 
     def deserialize(self, node, cstruct):
         if cstruct == str(None):
             return None
-        return super(NullableString, self).deserialize(node, cstruct)
+        return super().deserialize(node, cstruct)
 
 
 class TimeDelta(Float):
@@ -394,13 +394,13 @@ class TimeDelta(Float):
     """
     def serialize(self, node, appstruct):
         if appstruct is not null:
-            return super(TimeDelta, self).serialize(node,
+            return super().serialize(node,
                                                     appstruct.total_seconds())
         else:
-            return super(TimeDelta, self).serialize(node, null)
+            return super().serialize(node, null)
 
     def deserialize(self, *args, **kwargs):
-        sec = super(TimeDelta, self).deserialize(*args, **kwargs)
+        sec = super().deserialize(*args, **kwargs)
 
         if sec is not null:
             return datetime.timedelta(seconds=sec)
@@ -430,10 +430,10 @@ Specifically a new DefaultTypeSchema and a DatetimeValue2dArraySchema
 class FilenameSchema(SequenceSchema):
     def __init__(self, *args, **kwargs):
         kwargs['typ'] = Sequence(accept_scalar=True)
-        super(FilenameSchema, self).__init__(SchemaNode(String()), *args, **kwargs)
+        super().__init__(SchemaNode(String()), *args, **kwargs)
 
     def serialize(self, appstruct, options=None):
-        rv = super(FilenameSchema, self).serialize(appstruct)
+        rv = super().serialize(appstruct)
         if rv and options is not None:
             if not options.get('raw_paths', True):
                 for i, filename in enumerate(rv):
@@ -448,7 +448,7 @@ class FilenameSchema(SequenceSchema):
         """
         if cstruct is None or cstruct is null:
             return None
-        rv = super(FilenameSchema, self).deserialize(cstruct)
+        rv = super().deserialize(cstruct)
         if len(rv) == 1:
             return rv[0]
         else:

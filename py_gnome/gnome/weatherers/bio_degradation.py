@@ -34,7 +34,7 @@ class Biodegradation(Weatherer):
 
         self.waves = waves
 
-        super(Biodegradation, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.array_types.update({'mass':  gat('mass'),
                                  'mass_components': gat('mass_components'),
@@ -91,7 +91,7 @@ class Biodegradation(Weatherer):
 
         '''
         if self.on:
-            super(Biodegradation, self).prepare_for_model_run(sc)
+            super().prepare_for_model_run(sc)
             sc.mass_balance['bio_degradation'] = 0.0
 
             self.prev_yield_factor = 0.0

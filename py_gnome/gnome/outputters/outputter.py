@@ -126,7 +126,7 @@ class Outputter(GnomeId):
 
         self._middle_of_run = False
 
-        super(Outputter, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         self.cache = cache
         self.on = on
@@ -537,7 +537,7 @@ class OutputterFilenameMixin(object):
     mixin for outputter that output to a single file
     """
     def __init__(self, filename, *args, **kwargs):
-        super(OutputterFilenameMixin, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.filename = filename
 
     @property

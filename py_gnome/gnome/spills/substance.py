@@ -86,7 +86,7 @@ class Substance(GnomeId):
         :type standard_density: float in units of kg/m^3
 
         """
-        super(Substance, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         # use defaults if set to None
         self._windage_init = InitWindages()  # value will be set by setters
@@ -277,7 +277,7 @@ class NonWeatheringSubstance(Substance):
         sl = slice(-to_rel, None, 1)
         if ('fate_status' in arrs):
             arrs['fate_status'][sl] = fate.non_weather
-        super(NonWeatheringSubstance, self).initialize_elements(to_rel, arrs, environment=environment)
+        super().initialize_elements(to_rel, arrs, environment=environment)
 
 
 

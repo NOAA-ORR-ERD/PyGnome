@@ -341,7 +341,7 @@ class Renderer(Outputter, MapCanvas):
         images. If you want to save the previous images, a new output dir
         should be set.
         """
-        super(Renderer, self).prepare_for_model_run(*args, **kwargs)
+        super().prepare_for_model_run(*args, **kwargs)
 
         self.clean_output_files()
         self.draw_background()
@@ -629,7 +629,7 @@ class Renderer(Outputter, MapCanvas):
         prepare_for_model_step determines whether to write the output for
         this step based on output_timestep
         """
-        super(Renderer, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if not self._write_step:
             return None

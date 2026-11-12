@@ -78,7 +78,7 @@ class SpillJsonOutput(Outputter):
         '''
         self._additional_data =_additional_data if _additional_data else []
         self.include_uncertain_bounds = include_uncertain_bounds
-        super(SpillJsonOutput, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # Build some mappings for styling
         self.default_unit_map = {'Mass':{'column': 'mass',
@@ -103,7 +103,7 @@ class SpillJsonOutput(Outputter):
         """ Setup before we run the model. """
         if not self.on:
             return
-        super(SpillJsonOutput, self).prepare_for_model_run(model_start_time,
+        super().prepare_for_model_run(model_start_time,
                                                            spills,
                                                            **kwargs)
         self.model_start_time = model_start_time
@@ -146,7 +146,7 @@ class SpillJsonOutput(Outputter):
 
     def write_output(self, step_num, islast_step=False):
         'dump data in geojson format'
-        super(SpillJsonOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if not self._write_step:
             return None
@@ -330,11 +330,11 @@ class CurrentJsonOutput(Outputter):
         '''
         self.current_movers = current_movers
 
-        super(CurrentJsonOutput, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def write_output(self, step_num, islast_step=False):
         'dump data in geojson format'
-        super(CurrentJsonOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if self.on is False or not self._write_step:
             return None
@@ -456,7 +456,7 @@ class IceJsonOutput(Outputter):
         else:
             self.ice_movers = tuple()
 
-        super(IceJsonOutput, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def clean_output_files(self):
         """
@@ -468,7 +468,7 @@ class IceJsonOutput(Outputter):
 
     def write_output(self, step_num, islast_step=False):
         'dump data in geojson format'
-        super(IceJsonOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if self.on is False or not self._write_step:
             return None
@@ -496,7 +496,7 @@ class IceJsonOutput(Outputter):
 
     def rewind(self):
         'remove previously written files'
-        super(IceJsonOutput, self).rewind()
+        super().rewind()
 
 
 

@@ -182,7 +182,7 @@ class ERMADataPackageOutput(Outputter):
         :param surface_conc="kde": method to use to compute surface concentration
                                    current options are: 'kde' and None
         '''
-        super(ERMADataPackageOutput, self).__init__(surface_conc=surface_conc, **kwargs)
+        super().__init__(surface_conc=surface_conc, **kwargs)
         pathlib_path = pathlib.Path(filename)
         # ERMA data packages are always zip files... so force that
         self.test_var = True
@@ -310,7 +310,7 @@ class ERMADataPackageOutput(Outputter):
         """ Setup before we run the model. """
         if not self.on:
             return
-        super(ERMADataPackageOutput, self).prepare_for_model_run(model_start_time,
+        super().prepare_for_model_run(model_start_time,
                                                                  spills,
                                                                  **kwargs)
 
@@ -361,7 +361,7 @@ class ERMADataPackageOutput(Outputter):
         """Dump a timestep's data into the shapefile """
         if not self.on:
             return None
-        super(ERMADataPackageOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
         self.logger.debug(f'erma_data_package step_num: {step_num}')
         sp = self.cache.load_timestep(step_num).items()
         for sc in sp:
@@ -1317,7 +1317,7 @@ class ERMADataPackageOutput(Outputter):
         reset a few parameter and call base class rewind to reset
         internal variables.
         '''
-        super(ERMADataPackageOutput, self).rewind()
+        super().rewind()
 
         self._middle_of_run = False
         self._start_idx = 0
@@ -1328,7 +1328,7 @@ class ERMADataPackageOutput(Outputter):
         called by prepare_for_model_run
         here in case it needs to be called from elsewhere
         '''
-        super(ERMADataPackageOutput, self).clean_output_files()
+        super().clean_output_files()
         if getattr(self, 'shapefile_builder_certain', None):
             self.shapefile_builder_certain.rewind()
         if getattr(self, 'shapefile_builder_certain_boundary', None):

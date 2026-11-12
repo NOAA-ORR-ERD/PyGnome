@@ -65,7 +65,7 @@ class Grid_SSchema(GridSchema):
     
     schema_type = ObjType
     def __init__(self, *args, **kwargs):
-        super(Grid_SSchema, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
     #     for name, param in inspect.signature(gridded.pysgrid.sgrid.SGrid.__init__).parameters.items():
     #         # if name == 'grid_topology':
     #         #     import pdb
@@ -106,7 +106,7 @@ class Grid_SSchema(GridSchema):
         
 class Grid_USchema(GridSchema):
     def __init__(self, *args, **kwargs):
-        super(Grid_USchema, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         # for name, param in inspect.signature(gridded.pyugrid.ugrid.UGrid.__init__).parameters.items():
         #     if name in ['self', 'args', 'kwargs', 'use_masked_boundary','data', 'nodes'] or name in [child.name for child in self.children]:
         #         continue
@@ -200,7 +200,7 @@ class Time(gridded.time.Time, GnomeId):
     @combine_signatures
     @classmethod
     def from_netCDF(cls, *args, **kwargs):
-        return super(Time, cls).from_netCDF(*args, **kwargs)
+        return super().from_netCDF(*args, **kwargs)
 
     @classmethod
     def from_file(cls, filename=None, **kwargs):
@@ -234,7 +234,7 @@ class Grid_U(gridded.grids.Grid_U, GnomeId):
         It is not recommended to use the __init__ directly, use .from_netCDF instead
         See gridded.pyugrid.ugrid.UGrid for full __init__ documentation
         '''
-        super(Grid_U, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @combine_signatures
     @classmethod
@@ -261,7 +261,7 @@ class Grid_U(gridded.grids.Grid_U, GnomeId):
 
         :returns: Instance of Grid_U
         '''
-        return super(Grid_U, cls).from_netCDF(filename=filename,
+        return super().from_netCDF(filename=filename,
                                         dataset=dataset,
                                         data_file=data_file,
                                         grid_file=grid_file,
@@ -299,7 +299,7 @@ class Grid_U(gridded.grids.Grid_U, GnomeId):
             [dict_.pop(n, None) for n in read_only_attrs]
             return cls.from_netCDF(**dict_)
         else:
-            return super(Grid_U, cls).new_from_dict(dict_)
+            return super().new_from_dict(dict_)
 
     def get_cells(self):
         '''
@@ -358,12 +358,12 @@ class Grid_S(gridded.grids.Grid_S, GnomeId):
         See gridded.pyugrid.sgrid.SGrid for full __init__ documentation
         '''
         #set use_masked_boundary to True by default (gridded is False)
-        super(Grid_S, self).__init__(*args, use_masked_boundary=use_masked_boundary, *args, **kwargs)
+        super().__init__(*args, use_masked_boundary=use_masked_boundary, *args, **kwargs)
  
     @combine_signatures
     @classmethod
     def from_netCDF(cls, *args, **kwargs):
-        return super(Grid_S, cls).from_netCDF(*args, **kwargs)   
+        return super().from_netCDF(*args, **kwargs)   
     
     @property
     def non_grid_variables(self):
@@ -504,7 +504,7 @@ class Grid_R(gridded.grids.Grid_R, GnomeId):
         See gridded.pyugrid.sgrid.SGrid for full __init__ documentation
         '''
         #set use_masked_boundary to True by default (gridded is False)
-        super(Grid_R, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         
     @classmethod
     def new_from_dict(cls, dict_):
@@ -808,7 +808,7 @@ class Variable(gridded.Variable, Environment):
         if extrapolate is None:
             extrapolate = self.extrapolation_is_allowed
 
-        value = super(Variable, self).at(points, time,
+        value = super().at(points, time,
                                          units=units,
                                          extrapolate=extrapolate,
                                          unmask=unmask,
@@ -833,7 +833,7 @@ class Variable(gridded.Variable, Environment):
     @classmethod
     @combine_signatures
     def new_from_dict(cls, dict_):
-        return super(Variable, cls).new_from_dict(dict_)
+        return super().new_from_dict(dict_)
 
     @classmethod
     def constant(cls, value, **kwargs):
@@ -972,7 +972,7 @@ class VectorVariable(gridded.VectorVariable, Environment):
                  *args,
                  **kwargs):
         
-        super(VectorVariable, self).__init__(
+        super().__init__(
             *args,
             surface_boundary_condition=surface_boundary_condition,
             bottom_boundary_condition=bottom_boundary_condition,
@@ -1206,9 +1206,9 @@ class VectorVariable(gridded.VectorVariable, Environment):
 
         [dict_.pop(n, None) for n in read_only_attrs]
         if not dict_.get('variables', False):
-            return super(VectorVariable, cls).new_from_dict(cls.from_netCDF(**dict_).to_dict(), **kwargs)
+            return super().new_from_dict(cls.from_netCDF(**dict_).to_dict(), **kwargs)
         else:
-            return super(VectorVariable, cls).new_from_dict(dict_, **kwargs)
+            return super().new_from_dict(dict_, **kwargs)
 
 
     @classmethod
@@ -1257,7 +1257,7 @@ class VectorVariable(gridded.VectorVariable, Environment):
         units = units if units else self._gnome_unit #no need to convert here, its handled in the subcomponents
         if extrapolate is None:
             extrapolate = self.extrapolation_is_allowed
-        value = super(VectorVariable, self).at(points, time,
+        value = super().at(points, time,
                                                units=units,
                                                extrapolate=extrapolate,
                                                unmask=unmask,

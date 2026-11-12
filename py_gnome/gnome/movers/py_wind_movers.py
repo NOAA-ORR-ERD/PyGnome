@@ -114,7 +114,7 @@ class WindMover(movers.PyMover):
         self.shape = (2,)
         self.uncertainty_list = np.zeros((0,)+self.shape, dtype=np.float64)
 
-        (super(WindMover, self).__init__(default_num_method=default_num_method, **kwargs))
+        (super().__init__(default_num_method=default_num_method, **kwargs))
         self.array_types.update({'windages': gat('windages'),
                                  'windage_range': gat('windage_range'),
                                  'windage_persist': gat('windage_persist')})
@@ -166,7 +166,7 @@ class WindMover(movers.PyMover):
         :param time_step: time step in seconds
         :param model_time_datetime: current time of model as a date time object
         """
-        super(WindMover, self).prepare_for_model_step(sc, time_step,
+        super().prepare_for_model_step(sc, time_step,
                                                         model_time_datetime)
 
         if self.active:
@@ -221,7 +221,7 @@ class WindMover(movers.PyMover):
         if hasattr(self.wind, 'get_bounds'):
             return self.wind.get_bounds()
         else:
-            return super(WindMover, self).get_bounds()
+            return super().get_bounds()
 
     def update_uncertainty(self, num_les, elapsed_time):
         """

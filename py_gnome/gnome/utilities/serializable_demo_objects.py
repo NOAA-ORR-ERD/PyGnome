@@ -90,7 +90,7 @@ class DemoObj(GnomeId):
         self.foo_float_array = [42.0, 84.0]
         self.variable = variable
         self.variables = variables
-        super(DemoObj, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     @property
     def timeseries(self):

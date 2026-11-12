@@ -80,7 +80,7 @@ class WindMoversBase(CyMover):
         It calls super in the __init__ method and passes in the optional
         parameters (kwargs)
         """
-        super(WindMoversBase, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.uncertain_duration = uncertain_duration
         self.uncertain_time_delay = uncertain_time_delay
@@ -135,7 +135,7 @@ class WindMoversBase(CyMover):
         :param time_step: time step in seconds
         :param model_time_datetime: current time of model as a date time object
         """
-        super(WindMoversBase, self).prepare_for_model_step(sc, time_step,
+        super().prepare_for_model_step(sc, time_step,
                                                            model_time_datetime)
 
         # if no particles released, then no need for windage
@@ -241,7 +241,7 @@ class PointWindMover(WindMoversBase):
             kwargs['name'] = kwargs.pop('name', wind.name)
 
         # set optional attributes
-        super(PointWindMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def __repr__(self):
         return ('{0.__class__.__module__}.{0.__class__.__name__}(\n{1})'
@@ -277,7 +277,7 @@ class PointWindMover(WindMoversBase):
         '''
         if wind attribute is not set, raise ReferencedObjectNotSet exception
         '''
-        super(PointWindMover, self).prepare_for_model_run()
+        super().prepare_for_model_run()
 
         if self.on and self.wind is None:
             msg = "wind object not defined for WindMover"
@@ -377,7 +377,7 @@ class c_GridWindMover(WindMoversBase):
         # Ideally, we would be able to run the base class initialization first
         # because we designed the Movers well.  As it is, we inherit from the
         # CyMover, and the CyMover needs to have a self.mover attribute.
-        super(c_GridWindMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # is wind_file and topology_file is stored with cy_gridwind_mover?
         self.name = os.path.split(filename)[1]
@@ -574,7 +574,7 @@ class IceWindMover(WindMoversBase):
         self.mover.extrapolate_in_time(extrapolate)
         self.mover.offset_time(time_offset * 3600.)
 
-        super(IceWindMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def __repr__(self):
         return ('IceWindMover('

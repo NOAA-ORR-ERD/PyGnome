@@ -116,7 +116,7 @@ class RunningAverage(Environment):
 
         self.ossm = CyTimeseries(timeseries=moving_ts)
 
-        super(RunningAverage, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def __repr__(self):
         self_ts = self.timeseries.__repr__()

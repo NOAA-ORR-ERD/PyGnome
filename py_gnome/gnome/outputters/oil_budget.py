@@ -75,7 +75,7 @@ class OilBudgetOutput(BaseMassBalanceOutputter, OutputterFilenameMixin):
         # add a csv if there's no extension
         filename = Path(filename).with_suffix(self._valid_file_formats[file_format])
 
-        super(OilBudgetOutput, self).__init__(filename=filename,
+        super().__init__(filename=filename,
                                               cache=None,
                                               on=True,
                                               output_timestep=output_timestep,
@@ -96,7 +96,7 @@ class OilBudgetOutput(BaseMassBalanceOutputter, OutputterFilenameMixin):
         """
         start the csv file
         """
-        super(OilBudgetOutput, self).prepare_for_model_run(model_start_time,
+        super().prepare_for_model_run(model_start_time,
                                                            spills,
                                                            **kwargs)
         self._check_is_dir(self.filename)
@@ -114,7 +114,7 @@ class OilBudgetOutput(BaseMassBalanceOutputter, OutputterFilenameMixin):
         the uncertain spill container.
         """
 
-        super(OilBudgetOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         # print "self._model_start_time:", self._model_start_time
 

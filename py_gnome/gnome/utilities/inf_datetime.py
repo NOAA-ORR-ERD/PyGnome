@@ -208,7 +208,7 @@ class InfDateTime(datetime.datetime):
             if day is None:
                 raise TypeError("Required argument 'day' (pos 3) not found")
 
-            inst = super(InfDateTime, cls).__new__(cls,
+            inst = super().__new__(cls,
                                                    year, month, day,
                                                    hour, minute, second,
                                                    microsecond, tzinfo)

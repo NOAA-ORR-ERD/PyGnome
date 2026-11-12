@@ -70,7 +70,7 @@ class BinaryOutput(OutputterFilenameMixin,Outputter):
 
         other arguments as defined in the Outputter class
         '''
-        super(BinaryOutput, self).__init__(filename=filename,
+        super().__init__(filename=filename,
                                                     **kwargs)
 
         name, ext = os.path.splitext(self.filename)
@@ -124,7 +124,7 @@ class BinaryOutput(OutputterFilenameMixin,Outputter):
         if not self.on:
             return
 
-        super(BinaryOutput, self).prepare_for_model_run(model_start_time,
+        super().prepare_for_model_run(model_start_time,
                                                         spills,
                                                         **kwargs)
         self.file_num = 0
@@ -135,7 +135,7 @@ class BinaryOutput(OutputterFilenameMixin,Outputter):
         '''
         Write data from time step to binary file
         '''
-        super(BinaryOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         # if not self._write_step:
         if self.on is False:

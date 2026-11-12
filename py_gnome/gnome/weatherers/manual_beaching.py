@@ -91,7 +91,7 @@ class Beaching(RemoveMass, Weatherer):
 
         fixme: water is never used -- it should be removed.
         '''
-        super(Beaching, self).__init__(active_range=active_range, **kwargs)
+        super().__init__(active_range=active_range, **kwargs)
 
         self.water = water
 

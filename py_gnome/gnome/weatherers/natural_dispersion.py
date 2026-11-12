@@ -52,7 +52,7 @@ class NaturalDispersion(Weatherer):
            raise ValueError(f'{algorithm} not valid, must be one of:{self._algorithm_opts}')
         self.algorithm = algorithm
 
-        super(NaturalDispersion, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.array_types.update({'viscosity': gat('viscosity'),
                                  'mass': gat('mass'),
                                  'density': gat('density'),
@@ -71,7 +71,7 @@ class NaturalDispersion(Weatherer):
         # if they doesn't exist
         # let's only define this the first time
         if self.on:
-            super(NaturalDispersion, self).prepare_for_model_run(sc)
+            super().prepare_for_model_run(sc)
             sc.mass_balance['natural_dispersion'] = 0.0
             sc.mass_balance['sedimentation'] = 0.0
 
@@ -80,7 +80,7 @@ class NaturalDispersion(Weatherer):
         Set/update arrays used by dispersion module for this timestep:
 
         '''
-        super(NaturalDispersion, self).prepare_for_model_step(sc,
+        super().prepare_for_model_step(sc,
                                                               time_step,
                                                               model_time)
 

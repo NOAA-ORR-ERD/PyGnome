@@ -115,7 +115,7 @@ class CurrentMover(movers.PyMover):
         self.shape = (2,)
         self._uncertainty_list = np.zeros((0,)+self.shape, dtype=np.float64)
         
-        (super(CurrentMover, self).__init__(default_num_method=default_num_method, **kwargs))
+        (super().__init__(default_num_method=default_num_method, **kwargs))
 
     #fixme: we have the defaults on the from_netCDF init -- they should be lower down!
     @classmethod
@@ -174,7 +174,7 @@ class CurrentMover(movers.PyMover):
         if hasattr(self.current, 'get_bounds'):
             return self.current.get_bounds()
         else:
-            return super(CurrentMover, self).get_bounds()
+            return super().get_bounds()
 
     def get_move(self, sc, time_step, model_time_datetime, num_method=None):
         """
@@ -359,7 +359,7 @@ class CurrentMover(movers.PyMover):
         :param model_time_datetime: the current model time as a datetime object
 
         """
-        super(CurrentMover, self).prepare_for_model_step(sc, time_step,
+        super().prepare_for_model_step(sc, time_step,
                                                            model_time_datetime)
 
         if not self.active:

@@ -241,7 +241,7 @@ class Water(Environment):
         if units is not None:
             # self.units is a property, so this is non-destructive
             self.units = units
-        super(Water, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.Temperature = Temperature(self)
         self.Salinity = Salinity(self)
         self.Sediment = Sediment(self)

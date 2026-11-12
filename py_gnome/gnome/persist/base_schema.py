@@ -241,7 +241,7 @@ class ObjType(SchemaType):
         return result
 
     def unflatten(self, node, paths, fstruct):
-        return super(ObjType, self).unflatten(node, paths, fstruct)
+        return super().unflatten(node, paths, fstruct)
 
     def set_value(self, node, appstruct, path, value):
         if '.' in path:
@@ -661,7 +661,7 @@ class ObjTypeSchema(MappingSchema):
     # _appearance is to allow the client to persist visualization information.
 
     def __init__(self, *args, **kwargs):
-        super(ObjTypeSchema, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         for c in self.children:
             for k, v in self._colander_defaults.items():
                 if not hasattr(c, k):
@@ -850,7 +850,7 @@ class GeneralGnomeObjectSchema(ObjTypeSchema):
                              'valid schema')
 
         self.acceptable_schemas = acceptable_schemas
-        super(GeneralGnomeObjectSchema, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def validate_input_schema(self, obj_or_json):
         '''
@@ -991,13 +991,13 @@ class PolygonSetSchema(SequenceSchema):
 
     def serialize(self, appstruct):
         appstruct = [poly.tolist() for poly in appstruct]
-        return super(PolygonSetSchema, self).serialize(appstruct)
+        return super().serialize(appstruct)
 
     def deserialize(self, cstruct):
         if cstruct is None:
             return None
         else:
-            appstruct = super(PolygonSetSchema, self).deserialize(cstruct)
+            appstruct = super().deserialize(cstruct)
             if len(appstruct) == 0:
                 # empty --should be None
                 return None

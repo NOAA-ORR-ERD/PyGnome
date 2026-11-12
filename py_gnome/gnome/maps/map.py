@@ -142,7 +142,7 @@ class GnomeMap(GnomeId):
             An NX2 array of points that describe a polygon
             if no map bounds is provided -- the whole world is valid
         """
-        super(GnomeMap, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.map_bounds = map_bounds
         self.spillable_area = spillable_area
@@ -711,7 +711,7 @@ class ParamMap(GnomeMap):
         else:
             # for the case when instantiating a param map using new_from_dict,
             # since new_from_dict will call update_from_dict
-            super(ParamMap, self).update_from_dict(data)
+            super().update_from_dict(data)
 
     def to_geojson(self):
         shoreline_geo = [p.points.tolist() for p in self.land_polys]
@@ -789,7 +789,7 @@ class RasterMap(GnomeMap):
 
         :type id: string
         """
-        super(RasterMap, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._refloat_halflife = refloat_halflife * self.seconds_in_hour
 
         if raster is None:
@@ -1155,7 +1155,7 @@ class RasterMap(GnomeMap):
         """
         if self.on_map(coord):
             if not self.on_land(coord):
-                return (super(RasterMap, self).allowable_spill_position(coord))
+                return (super().allowable_spill_position(coord))
             else:
                 return False
         else:

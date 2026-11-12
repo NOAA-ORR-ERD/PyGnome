@@ -195,7 +195,7 @@ class Release(GnomeId):
         self.custom_positions = custom_positions
         self.retain_initial_positions = retain_initial_positions
         self.rewind()
-        super(Release, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._timezone_offset=timezone_offset
         self.array_types.update({'positions': gat('positions'),
                                  'mass': gat('mass'),
@@ -569,7 +569,7 @@ class PointLineRelease(Release):
         :type release_mass: integer
         """
 
-        super(PointLineRelease, self).__init__(release_time=release_time,
+        super().__init__(release_time=release_time,
                                                end_release_time=end_release_time,
                                                num_elements=num_elements,
                                                release_mass = release_mass,
@@ -653,7 +653,7 @@ class PointLineRelease(Release):
         _pos_ts describes the spill position at time T
         All use TimeseriesData objects.
         '''
-        super(PointLineRelease, self).generate_release_timeseries(num_ts, max_release, ts)
+        super().generate_release_timeseries(num_ts, max_release, ts)
         t = self._release_ts.time
         lon_ts = TimeseriesData(name=self.name+'_lon_ts',
                                 time=t,
@@ -675,7 +675,7 @@ class PointLineRelease(Release):
         self._pos_ts = None
 
     def prepare_for_model_run(self, ts):
-        super(PointLineRelease, self).prepare_for_model_run(ts)
+        super().prepare_for_model_run(ts)
         self._prepared = True
 
     def initialize_elements(self, to_rel, sc, start_time, end_time):
@@ -800,7 +800,7 @@ class PolygonRelease(Release):
                 if 'feature_index' not in feature.properties:
                     feature.properties['feature_index'] = i
 
-        super(PolygonRelease, self).__init__(
+        super().__init__(
             **kwargs
         )
 
@@ -942,7 +942,7 @@ class PolygonRelease(Release):
         '''
         :param ts: timestep as integer seconds
         '''
-        super(PolygonRelease, self).prepare_for_model_run(ts)
+        super().prepare_for_model_run(ts)
         #first a sanity check. The release only makes sense if using wgs84 (lon, lat).
         #for example nesdis files come in pseudo-mercator coordinates.
 
@@ -1013,7 +1013,7 @@ class PolygonRelease(Release):
     def new_from_dict(cls, dict_):
         if 'filename' in dict_ and 'features' in dict_:
             dict_.pop('filename')
-        return super(PolygonRelease, cls).new_from_dict(dict_)
+        return super().new_from_dict(dict_)
 
 # PolygonRelease = SpatialRelease
 
@@ -1254,7 +1254,7 @@ class NESDISRelease(PolygonRelease):
         if features and 'release_time' not in kwargs:
             kwargs['release_time'] = datetime.fromisoformat(features[0].properties['release_time'])
 
-        super(NESDISRelease, self).__init__(
+        super().__init__(
             features=features,
             timezone_offset=timezone_offset,
             **kwargs
@@ -1309,7 +1309,7 @@ class NESDISRelease(PolygonRelease):
             feat.properties['OILTYPE'] = o
 
     def to_dict(self, json_=None):
-        dct = super(NESDISRelease, self).to_dict(json_=json_)
+        dct = super().to_dict(json_=json_)
         if json_ == 'save':
             #stick the geojson in the file for now
             fc = geojson.FeatureCollection(self.polygons)
@@ -1454,7 +1454,7 @@ class SubsurfaceRelease(PointLineRelease):
         released as PointLinearRelease with additional features
         """
 
-        super(SubsurfaceRelease, self).__init__(release_time=release_time,
+        super().__init__(release_time=release_time,
                                                end_release_time=end_release_time,
                                                num_elements=num_elements,
                                                release_mass = release_mass,
@@ -1509,7 +1509,7 @@ class VerticalPlumeRelease(Release):
         :type start_positions: (num_elements, 3) numpy array of float64
             -- (long, lat, z)
         '''
-        super(VerticalPlumeRelease, self).__init__(release_time=release_time, **kwargs)
+        super().__init__(release_time=release_time, **kwargs)
 
         self.start_position = np.array(start_position,
                                        dtype=world_point_type).reshape((3, ))
@@ -1598,8 +1598,7 @@ class InitElemsFromFile(Release):
         if release_time is None:
             release_time = self._init_data.pop('current_time_stamp').item()
 
-        super(InitElemsFromFile,
-              self).__init__(release_time, len(self._init_data['positions']))
+        super().__init__(release_time, len(self._init_data['positions']))
 
         self.set_newparticle_positions = self._set_data_arrays
 
@@ -1623,7 +1622,7 @@ class InitElemsFromFile(Release):
         is invalid. Start time is invalid if it is after the Spill's
         releasetime
         '''
-        super(InitElemsFromFile, self).num_elements_to_release(current_time,
+        super().num_elements_to_release(current_time,
                                                                time_step)
         if self.start_time_invalid:
             return 0

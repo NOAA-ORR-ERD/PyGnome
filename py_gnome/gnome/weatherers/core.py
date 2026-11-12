@@ -40,7 +40,7 @@ class Weatherer(Process):
         adds 'mass_components', 'mass' to array_types since all weatherers
         need these.
         '''
-        super(Weatherer, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # arrays that all weatherers will update - use this to ask
         self.array_types.update({'mass_components': gat('mass_components'),
@@ -179,7 +179,7 @@ class HalfLifeWeatherer(Weatherer):
         a function of time (not implemented yet). Not storing 'half_lives' in
         data_arrays since they are neither time-varying nor varying per LE.
         '''
-        super(HalfLifeWeatherer, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.half_lives = half_lives
 
     @property

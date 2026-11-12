@@ -50,7 +50,7 @@ class FayGravityViscous(Weatherer):
         '''
         initialize object - invoke super, add required data_arrays.
         '''
-        super(FayGravityViscous, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.spreading_const = (1.53, 1.21, 1.45)
 
         # need water temp to get initial viscosity of oil so thickness_limit
@@ -696,7 +696,7 @@ class ConstantArea(Weatherer):
 
     def __init__(self, area, **kwargs):
         self.area = area
-        super(ConstantArea, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.array_types.update({'area': gat('area'),
                                  'fay_area': gat('fay_area')})
@@ -764,7 +764,7 @@ class Langmuir(Weatherer):
         # need water object to find relative buoyancy
         self.water = water
 
-        super(Langmuir, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.array_types.update({'fay_area': gat('fay_area'),
                                  'area': gat('area'),
                                  'bulk_init_volume': gat('bulk_init_volume'),

@@ -172,7 +172,7 @@ class VelocityTS(TimeseriesVector):
         u = TimeseriesData.constant('u', units, u)
         v = TimeseriesData.constant('v', units, v)
 
-        return super(VelocityTS, cls).constant(name, units, variables=[u, v])
+        return super().constant(name, units, variables=[u, v])
 
     @property
     def timeseries(self):
@@ -225,10 +225,10 @@ class VelocityGrid(VectorVariable):
         else:
             self.angle = angle
 
-        super(VelocityGrid, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         
     def _set_timezone_offset(self, offset):
-        super(VelocityGrid, self)._set_timezone_offset(offset)
+        super()._set_timezone_offset(offset)
         if self.angle is not None:
             self.angle._set_timezone_offset(offset)
 
@@ -240,7 +240,7 @@ class VelocityGrid(VectorVariable):
 
         if(hasattr(self, 'angle') and self.angle):
 
-            raw_uv = super(VelocityGrid, self).get_data_vectors()
+            raw_uv = super().get_data_vectors()
             lin_u = raw_uv[0,:,:]
             lin_v = raw_uv[1,:,:]
 
@@ -267,7 +267,7 @@ class VelocityGrid(VectorVariable):
             # return np.ascontiguousarray(r.filled(0), np.float32)
 
         else:
-            return super(VelocityGrid, self).get_data_vectors()
+            return super().get_data_vectors()
 
     def get_bounds(self):
         '''
@@ -461,7 +461,7 @@ class IceConcentration(Variable):
     _gnome_unit = 'fraction'
 
     def __init__(self, *args, **kwargs):
-        super(IceConcentration, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
 
 class Bathymetry(Variable):
@@ -532,7 +532,7 @@ class GridCurrent(VelocityGrid):
             extrapolate = self.extrapolation_is_allowed
 
 
-        value = super(GridCurrent, self).at(points, time,
+        value = super().at(points, time,
                                             units=units,
                                             extrapolate=extrapolate,
                                             **kwargs)
@@ -585,7 +585,7 @@ class GridWind(VelocityGrid):
     def __init__(self,
                  wet_dry_mask=None,
                  *args, **kwargs):
-        super(GridWind, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
 
         if wet_dry_mask is not None:
@@ -645,7 +645,7 @@ class GridWind(VelocityGrid):
         if value is None:
             if extrapolate is None:
                 extrapolate = self.extrapolation_is_allowed
-            value = super(GridWind, self).at(pts, time,
+            value = super().at(pts, time,
                                              units=units,
                                              extrapolate=extrapolate,
                                              _auto_align=False, **kwargs)
@@ -823,7 +823,7 @@ class IceAwareCurrent(GridCurrent):
         self.ice_velocity = ice_velocity
         self.ice_concentration = ice_concentration
 
-        super(IceAwareCurrent, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @classmethod
     def from_netCDF(cls,
@@ -841,7 +841,7 @@ class IceAwareCurrent(GridCurrent):
                          *args,
                          **kwargs):
         
-        super(IceAwareCurrent, self).init_from_netCDF(
+        super().init_from_netCDF(
             **kwargs
         )
         
@@ -877,7 +877,7 @@ class IceAwareCurrent(GridCurrent):
                   .copy())
         #assert len(cctn.shape) == 2
 
-        water_v = super(IceAwareCurrent, self).at(points,
+        water_v = super().at(points,
                                                   time,
                                                   units=units,
                                                   extrapolate=extrapolate,
@@ -905,7 +905,7 @@ class IceAwareCurrent(GridCurrent):
             return water_v
     
     def _set_timezone_offset(self, offset):
-        super(IceAwareCurrent, self)._set_timezone_offset(offset)
+        super()._set_timezone_offset(offset)
         self.ice_concentration._set_timezone_offset(offset)
         self.ice_velocity._set_timezone_offset(offset)
 
@@ -923,14 +923,14 @@ class IceAwareWind(GridWind):
                  **kwargs):
         self.ice_concentration = ice_concentration
 
-        super(IceAwareWind, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @classmethod
     @GridWind._get_shared_vars()
     def from_netCDF(cls,
                     ice_concentration=None,
                     **kwargs):
-        iaw = (super(IceAwareWind, cls).from_netCDF(
+        iaw = (super().from_netCDF(
             **kwargs
             )
         )
@@ -954,7 +954,7 @@ class IceAwareWind(GridWind):
             extrapolate = self.extrapolation_is_allowed
 
         cctn = self.ice_concentration.at(points, time, extrapolate=extrapolate, **kwargs)
-        wind_v = super(IceAwareWind, self).at(points, time,
+        wind_v = super().at(points, time,
                                               units=units,
                                               extrapolate=extrapolate,
                                               **kwargs)
@@ -984,7 +984,7 @@ class IceAwareWind(GridWind):
             return wind_v
     
     def _set_timezone_offset(self, offset):
-        super(IceAwareWind, self)._set_timezone_offset(offset)
+        super()._set_timezone_offset(offset)
         self.ice_concentration._set_timezone_offset(offset)
 
 
@@ -1040,7 +1040,7 @@ class FileGridCurrent(GridCurrent):
                                                   extrapolation_is_allowed,
                                                   **kwargs)
         else:
-            super(FileGridCurrent, self).__init__(
+            super().__init__(
                 extrapolation_is_allowed=extrapolation_is_allowed,
                 *args,
                 **kwargs

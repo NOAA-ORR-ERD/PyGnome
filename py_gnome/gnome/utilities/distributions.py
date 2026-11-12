@@ -115,7 +115,7 @@ class UniformDistribution(DistributionBase):
         :param low: For the Uniform distribution, it is lower bound.
         :param high: For the Uniform distribution, it is upper bound.
         '''
-        super(UniformDistribution, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.low = low
         self.high = high
@@ -142,7 +142,7 @@ class NormalDistribution(DistributionBase):
         :param mean: The mean of the normal distribution
         :param sigma: The standard deviation of normal distribution
         '''
-        super(NormalDistribution, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.mean = mean
         self.sigma = sigma
         self._check_normal_args()
@@ -168,7 +168,7 @@ class LogNormalDistribution(DistributionBase):
         :param mean: The mean of the normal distribution
         :param sigma: The standard deviation of normal distribution
         '''
-        super(LogNormalDistribution, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.mean = mean
         self.sigma = sigma
         self._check_lognormal_args()

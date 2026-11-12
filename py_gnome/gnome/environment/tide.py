@@ -90,7 +90,7 @@ class Tide(Environment):
         """
         # define locally so it is available even for OSSM files,
         # though not used by OSSM files
-        super(Tide, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._yeardata = None
         self.filename=filename
         self.cy_obj = self._obj_to_create(filename)

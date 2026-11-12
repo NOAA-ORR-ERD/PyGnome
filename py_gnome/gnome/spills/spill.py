@@ -162,7 +162,7 @@ class Spill(BaseSpill):
             Define either volume or mass in 'amount' attribute and provide
             appropriate 'units'.
         """
-        super(Spill, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.on = on
         self.substance = substance
         if release is None:

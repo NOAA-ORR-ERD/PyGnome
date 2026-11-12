@@ -59,7 +59,7 @@ class CurrentMoversBase(CyMover):
         self.uncertain_duration = uncertain_duration
         self.uncertain_time_delay = uncertain_time_delay
 
-        super(CurrentMoversBase, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     uncertain_duration = property(lambda self:
                                   self.mover.uncertain_duration / 3600.,
@@ -266,7 +266,7 @@ class CatsMover(CurrentMoversBase):
             self.scale_refpoint = kwargs.pop('scale_refpoint')
             #self.mover.compute_velocity_scale()
 
-        super(CatsMover, self).__init__(uncertain_duration=uncertain_duration,
+        super().__init__(uncertain_duration=uncertain_duration,
                                         **kwargs)
 
         self._tide = None
@@ -516,7 +516,7 @@ class c_GridCurrentMover(CurrentMoversBase):
                 raise ValueError('Path for Topology file does not exist: {0}'
                                  .format(topology_file))
 
-        super(c_GridCurrentMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # check if this is stored with cy_gridcurrent_mover?
         self.filename = filename
@@ -797,7 +797,7 @@ class IceMover(CurrentMoversBase):
         self.uncertain_cross = uncertain_cross
         self.current_scale = current_scale
 
-        super(IceMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def __repr__(self):
         return ('IceMover('
@@ -1058,7 +1058,7 @@ class CurrentCycleMover(c_GridCurrentMover):
         if tide:
             self.tide = tide
 
-        super(CurrentCycleMover, self).__init__(filename=filename,
+        super().__init__(filename=filename,
                                                 topology_file=topology_file,
                                                 **kwargs)
 
@@ -1264,7 +1264,7 @@ class ComponentMover(CurrentMoversBase):
 
         self.mover = CyComponentMover()
         self.mover.text_read(filename1, filename2)
-        super(ComponentMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
 
         self._wind = None
