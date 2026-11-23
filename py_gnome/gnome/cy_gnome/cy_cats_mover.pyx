@@ -195,17 +195,15 @@ cdef class CyCatsMover(CyCurrentMover):
 
         return c_str
 
-    def set_shio(self, CyShioTime cy_shio):
+    def set_shio(self, CyShioTime cy_shio, bint use_station_ref_pt):
+    #def set_shio(self, CyShioTime cy_shio):
         """
         Takes a CyShioTime object as input and sets C++ Cats mover properties
         from the Shio object.
         """
-        # print("in set_shio")
-        # print("CyShioTime:", CyShioTime)
-        # print("cy_shio:", cy_shio)
         self.cats.SetTimeDep(cy_shio.shio)
 
-        if cy_shio.station_location is not None and self.ref_point is None:
+        if cy_shio.station_location is not None and (self.ref_point is None or use_station_ref_pt):
             self.ref_point = cy_shio.station_location
 
         self.cats.bTimeFileActive = True
@@ -213,7 +211,8 @@ cdef class CyCatsMover(CyCurrentMover):
 
         return True
 
-    def set_ossm(self, CyOSSMTime ossm):
+    def set_ossm(self, CyOSSMTime ossm, bint use_station_ref_pt):
+    #def set_ossm(self, CyOSSMTime ossm):
         """
         Takes a CyOSSMTime object as input and sets C++ Cats mover properties
         from the OSSM object.
@@ -221,7 +220,7 @@ cdef class CyCatsMover(CyCurrentMover):
         self.cats.SetTimeDep(ossm.time_dep)
         self.cats.bTimeFileActive = True   # What is this?
 
-        if ossm.station_location is not None and self.ref_point is None:
+        if ossm.station_location is not None and (self.ref_point is None or use_station_ref_pt):
             self.ref_point = ossm.station_location
 
         return True
