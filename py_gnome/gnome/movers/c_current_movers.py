@@ -177,6 +177,9 @@ class CatsMoverSchema(CurrentMoversBaseSchema):
     tide = TideSchema(
         missing=drop, save=True, update=True, save_reference=True
     )
+    use_station_ref_pt = SchemaNode(
+        Bool(), missing=False, save=True, update=True
+    )
     data_start = SchemaNode(LocalDateTime(), read_only=True)
     data_stop = SchemaNode(LocalDateTime(), read_only=True)
 
@@ -193,6 +196,7 @@ class CatsMover(CurrentMoversBase):
     def __init__(self,
                  filename=None,
                  tide=None,
+                 use_station_ref_pt=False,
                  uncertain_duration=48,
                  **kwargs):
         """
@@ -269,6 +273,8 @@ class CatsMover(CurrentMoversBase):
         super().__init__(uncertain_duration=uncertain_duration,
                                         **kwargs)
 
+        self.use_station_ref_pt = use_station_ref_pt
+
         self._tide = None
         if tide is not None:
             self.tide = tide
@@ -291,6 +297,9 @@ class CatsMover(CurrentMoversBase):
                      lambda self, val: setattr(self.mover,
                                                'scale_type',
                                                int(val)))
+
+#     use_station_ref_pt = property(lambda self: bool(self.mover.use_station_ref_pt),
+#                      lambda self, val: setattr(self.mover, 'use_station_ref_pt', val))
 
     scale_value = property(lambda self: self.mover.scale_value,
                            lambda self, val: setattr(self.mover,
@@ -370,9 +379,9 @@ class CatsMover(CurrentMoversBase):
             raise TypeError('tide must be of type environment.Tide')
 
         if isinstance(tide_obj.cy_obj, CyShioTime):
-            self.mover.set_shio(tide_obj.cy_obj)
+            self.mover.set_shio(tide_obj.cy_obj, self.use_station_ref_pt)
         elif isinstance(tide_obj.cy_obj, CyOSSMTime):
-            self.mover.set_ossm(tide_obj.cy_obj)
+            self.mover.set_ossm(tide_obj.cy_obj, self.use_station_ref_pt)
         else:
             raise TypeError('Tide.cy_obj attribute must be either '
                             'CyOSSMTime or CyShioTime type for CatsMover.')
