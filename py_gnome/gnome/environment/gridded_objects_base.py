@@ -1,27 +1,27 @@
-
 import os
 import datetime
 import copy
 import numpy as np
 # import logging
 import warnings
+import inspect
 from functools import wraps
 
 from colander import (SchemaNode, SequenceSchema,
-                      String, Boolean, DateTime,
-                      drop, Int, Float)
+                      String, Boolean, DateTime, Tuple,TupleSchema,
+                      drop, Int, Float, null)
 
 import gridded
 from gridded.utilities import get_dataset
 import nucos as uc
 
 from gnome.gnomeobject import combine_signatures
-from gnome.persist import base_schema
+from gnome.persist import base_schema, ObjType
 from gnome.gnomeobject import GnomeId
 from gnome.environment.environment import Environment
 from gnome.persist import (GeneralGnomeObjectSchema, SchemaNode, SequenceSchema,
                            String, Boolean, DateTime, TimeDelta, drop, FilenameSchema)
-from gnome.persist.extend_colander import LocalDateTime, UnknownMappingSchema
+from gnome.persist.extend_colander import LocalDateTime, UnknownMappingSchema, DataSchemaNode, NullableString
 from gnome.utilities.inf_datetime import InfDateTime
 from gnome.utilities.time_utils import TZOffset, TZOffsetSchema
 
@@ -52,15 +52,86 @@ class TimeSchema(base_schema.ObjTypeSchema):
     )
 
 class GridSchema(base_schema.ObjTypeSchema):
+    schema_type = ObjType
     name = SchemaNode(String(), test_equal=False)
     filename = FilenameSchema(
         isdatafile=True, test_equal=False, update=False
     )
     grid_topology = UnknownMappingSchema(save=True, update=False)
+    #node_lon = DataSchemaNode(save=True, update=True, israwdata=True)
+    #node_lat = DataSchemaNode(save=True, update=True, israwdata=True)
+
+class Grid_SSchema(GridSchema):
+    
+    schema_type = ObjType
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+    #     for name, param in inspect.signature(gridded.pysgrid.sgrid.SGrid.__init__).parameters.items():
+    #         # if name == 'grid_topology':
+    #         #     import pdb
+    #         #     pdb.set_trace()
+    #         if name in ['self', 'args', 'kwargs', 'tree'] or name in [child.name for child in self.children]:
+    #             continue
+    #         if param.default is inspect.Parameter.empty:
+    #             default = drop
+    #         else:
+    #             default = param.default
+    #         if 'padding' in name or 'coordinates' in name:
+    #             self.children.append(
+    #                 TupleSchema(
+    #                     children=[SchemaNode(NullableString(), missing=null),
+    #                               SchemaNode(NullableString(), missing=null)],
+    #                     name=name, save=True, update=True, missing=default
+    #                     ))
+    #         elif 'variables' in name:
+    #             continue
+    #             # self.children.append(SequenceSchema(
+    #             #     SchemaNode(String()),
+    #             #     name=name, save=True, update=True, missing=default
+    #             # ))
+    #         elif name == 'dimensions':
+    #             self.children.append(SequenceSchema(
+    #                 TupleSchema(
+    #                     children=[SchemaNode(String()),
+    #                             SchemaNode(Int())]
+    #                 ),
+    #                 name=name,
+    #             ))
+    #         elif name in ['masked_interpolant_behavior', 'grid_topology_var'] or 'coordinates' in name or 'dimensions' in name:
+    #             self.children.append(SchemaNode(NullableString(), name=name, save=True, update=True, missing=default))
+    #         elif name in ['use_masked_boundary']:
+    #             self.children.append(SchemaNode(Boolean(), name=name, save=True, update=True, missing=default))
+    #         else:
+    #             self.children.append(DataSchemaNode(name=name,save=True, update=True, missing=default, israwdata=True, test_equal=False))
+        
+class Grid_USchema(GridSchema):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # for name, param in inspect.signature(gridded.pyugrid.ugrid.UGrid.__init__).parameters.items():
+        #     if name in ['self', 'args', 'kwargs', 'use_masked_boundary','data', 'nodes'] or name in [child.name for child in self.children]:
+        #         continue
+        #     if param.default is inspect.Parameter.empty:
+        #         default = drop
+        #     else:
+        #         default = param.default
+        #     self.children.append(DataSchemaNode(name=name, save=True, update=True, missing=default, israwdata=True, test_equal=False))    
 
 class DepthSchema(base_schema.ObjTypeSchema):
     filename = FilenameSchema(
         isdatafile=True, test_equal=False, update=False
+    )
+    data_file = FilenameSchema(
+        isdatafile=True, test_equal=False, update=False
+    )
+    grid_file = FilenameSchema(
+        isdatafile=True, test_equal=False, update=False
+    )
+    time = TimeSchema(
+        save_reference=True
+    )
+    grid = GeneralGnomeObjectSchema(
+        acceptable_schemas=[GridSchema, Grid_SSchema, Grid_USchema],
+        save_reference=True
     )
 
 class S_DepthSchema(DepthSchema):
@@ -76,7 +147,8 @@ class VariableSchemaBase(base_schema.ObjTypeSchema):
     )
     timezone_offset = TZOffsetSchema(
     )
-    grid = GridSchema(
+    grid = GeneralGnomeObjectSchema(
+        acceptable_schemas=[GridSchema, Grid_SSchema, Grid_USchema],
         save_reference=True
     )
     data_file = FilenameSchema(
@@ -88,12 +160,17 @@ class VariableSchemaBase(base_schema.ObjTypeSchema):
     extrapolation_is_allowed = SchemaNode(Boolean())
     data_start = SchemaNode(LocalDateTime(), read_only=True)
     data_stop = SchemaNode(LocalDateTime(), read_only=True)
+    depth = GeneralGnomeObjectSchema(
+        acceptable_schemas=[DepthSchema, S_DepthSchema],
+        save_reference=True
+    )
 
 
 class VariableSchema(VariableSchemaBase):
     varname = SchemaNode(
         String(), missing=drop
     )
+    data = DataSchemaNode(save=True, update=True, israwdata=True, test_equal=False)
 
 
 class VectorVariableSchema(VariableSchemaBase):
@@ -118,10 +195,12 @@ class Time(gridded.time.Time, GnomeId):
         except ValueError:
             return object.__repr__(self)
 
+    # fixme -- why are these not in gridded?
+    #          or if they are, why are they overridden here?
     @combine_signatures
     @classmethod
     def from_netCDF(cls, *args, **kwargs):
-        return super(Time, cls).from_netCDF(*args, **kwargs)
+        return super().from_netCDF(*args, **kwargs)
 
     @classmethod
     def from_file(cls, filename=None, **kwargs):
@@ -130,7 +209,7 @@ class Time(gridded.time.Time, GnomeId):
 
         t = []
 
-        with open(filename, 'r') as fd:
+        with open(filename, 'r', encoding="utf-8") as fd:
             for line in fd:
                 line = line.rstrip()
                 if line is not None:
@@ -148,14 +227,14 @@ class Time(gridded.time.Time, GnomeId):
 class Grid_U(gridded.grids.Grid_U, GnomeId):
     '''Object to represent a triangle unstructured grid in a Variable.'''
 
-    _schema = GridSchema
+    _schema = Grid_USchema
     
     def __init__(self, *args, **kwargs):
         '''
         It is not recommended to use the __init__ directly, use .from_netCDF instead
         See gridded.pyugrid.ugrid.UGrid for full __init__ documentation
         '''
-        super(Grid_U, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @combine_signatures
     @classmethod
@@ -182,7 +261,7 @@ class Grid_U(gridded.grids.Grid_U, GnomeId):
 
         :returns: Instance of Grid_U
         '''
-        return super(Grid_U, cls).from_netCDF(filename=filename,
+        return super().from_netCDF(filename=filename,
                                         dataset=dataset,
                                         data_file=data_file,
                                         grid_file=grid_file,
@@ -213,23 +292,14 @@ class Grid_U(gridded.grids.Grid_U, GnomeId):
         return dict_
 
     @classmethod
-    @combine_signatures
     def new_from_dict(cls, dict_):
-        read_only_attrs = cls._schema().get_nodes_by_attr('read_only')
-
-        [dict_.pop(n, None) for n in read_only_attrs]
-        # FixMe: this really shouldn't be required!
-        #        remove once gridded is fixed
-        # hack to get around broken gridded
-        # if loaded via the compliant code path, it would provide a different
-        # grid_topology dict :-(
-        gt = dict_.get('grid_topology')
-        if gt and 'cf_role' in gt:
-            dict_['grid_topology'] = None
-
-        rv = cls.from_netCDF(**dict_)
-
-        return rv
+        if ('filename' in dict_ or 'grid_file' in dict_) and not 'node_lon' in dict_:
+            #Compatibility with older version of save file that did not save the grid data directly.
+            read_only_attrs = cls._schema().get_nodes_by_attr('read_only')
+            [dict_.pop(n, None) for n in read_only_attrs]
+            return cls.from_netCDF(**dict_)
+        else:
+            return super().new_from_dict(dict_)
 
     def get_cells(self):
         '''
@@ -280,7 +350,7 @@ class Grid_U(gridded.grids.Grid_U, GnomeId):
 class Grid_S(gridded.grids.Grid_S, GnomeId):
     '''Object to represent a structured quad grid in a Variable.'''
 
-    _schema = GridSchema
+    _schema = Grid_SSchema
 
     def __init__(self, use_masked_boundary=True, *args, **kwargs):
         '''
@@ -288,12 +358,12 @@ class Grid_S(gridded.grids.Grid_S, GnomeId):
         See gridded.pyugrid.sgrid.SGrid for full __init__ documentation
         '''
         #set use_masked_boundary to True by default (gridded is False)
-        super(Grid_S, self).__init__(*args, use_masked_boundary=use_masked_boundary, *args, **kwargs)
+        super().__init__(*args, use_masked_boundary=use_masked_boundary, *args, **kwargs)
  
     @combine_signatures
     @classmethod
     def from_netCDF(cls, *args, **kwargs):
-        return super(Grid_S, cls).from_netCDF(*args, **kwargs)   
+        return super().from_netCDF(*args, **kwargs)   
     
     @property
     def non_grid_variables(self):
@@ -333,13 +403,14 @@ class Grid_S(gridded.grids.Grid_S, GnomeId):
         return dict_
 
     @classmethod
-    @combine_signatures
     def new_from_dict(cls, dict_):
-        read_only_attrs = cls._schema().get_nodes_by_attr('read_only')
-
-        [dict_.pop(n, None) for n in read_only_attrs]
-        rv = cls.from_netCDF(**dict_)
-        return rv
+        if ('filename' in dict_ or 'grid_file' in dict_) and not 'node_lon' in dict_:
+            #Compatibility with older version of save file that did not save the grid data directly.
+            read_only_attrs = cls._schema().get_nodes_by_attr('read_only')
+            [dict_.pop(n, None) for n in read_only_attrs]
+            return cls.from_netCDF(**dict_)
+        else:
+            return super(Grid_U, cls).new_from_dict(dict_)
 
     def get_cells(self):
         '''
@@ -433,7 +504,7 @@ class Grid_R(gridded.grids.Grid_R, GnomeId):
         See gridded.pyugrid.sgrid.SGrid for full __init__ documentation
         '''
         #set use_masked_boundary to True by default (gridded is False)
-        super(Grid_R, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         
     @classmethod
     def new_from_dict(cls, dict_):
@@ -478,6 +549,7 @@ class Grid_R(gridded.grids.Grid_R, GnomeId):
 
 
 class PyGrid(gridded.grids.Grid):
+    _schema = GridSchema #not really a grid object, but this allows it to be loaded.
 
     @staticmethod
     def from_netCDF(*args, **kwargs):
@@ -736,7 +808,7 @@ class Variable(gridded.Variable, Environment):
         if extrapolate is None:
             extrapolate = self.extrapolation_is_allowed
 
-        value = super(Variable, self).at(points, time,
+        value = super().at(points, time,
                                          units=units,
                                          extrapolate=extrapolate,
                                          unmask=unmask,
@@ -761,13 +833,7 @@ class Variable(gridded.Variable, Environment):
     @classmethod
     @combine_signatures
     def new_from_dict(cls, dict_):
-        read_only_attrs = cls._schema().get_nodes_by_attr('read_only')
-
-        [dict_.pop(n, None) for n in read_only_attrs]
-        if 'data' not in dict_:
-            return cls.from_netCDF(**dict_)
-
-        return super(Variable, cls).new_from_dict(dict_)
+        return super().new_from_dict(dict_)
 
     @classmethod
     def constant(cls, value, **kwargs):
@@ -906,7 +972,7 @@ class VectorVariable(gridded.VectorVariable, Environment):
                  *args,
                  **kwargs):
         
-        super(VectorVariable, self).__init__(
+        super().__init__(
             *args,
             surface_boundary_condition=surface_boundary_condition,
             bottom_boundary_condition=bottom_boundary_condition,
@@ -1078,19 +1144,19 @@ class VectorVariable(gridded.VectorVariable, Environment):
                 units = units[0]
 
         self.__init__(name=name,
-                    filename=filename,
-                    varnames=varnames,
-                    grid_topology=grid_topology,
-                    units=units,
-                    time=time,
-                    grid=grid,
-                    depth=depth,
-                    variables=variables,
-                    data_file=data_file,
-                    grid_file=grid_file,
-                    dataset=ds,
-                    load_all=load_all,
-                    **kwargs)
+                      filename=filename,
+                      varnames=varnames,
+                      grid_topology=grid_topology,
+                      units=units,
+                      time=time,
+                      grid=grid,
+                      depth=depth,
+                      variables=variables,
+                      data_file=data_file,
+                      grid_file=grid_file,
+                      dataset=ds,
+                      load_all=load_all,
+                      **kwargs)
 
     @combine_signatures
     @classmethod
@@ -1140,9 +1206,9 @@ class VectorVariable(gridded.VectorVariable, Environment):
 
         [dict_.pop(n, None) for n in read_only_attrs]
         if not dict_.get('variables', False):
-            return super(VectorVariable, cls).new_from_dict(cls.from_netCDF(**dict_).to_dict(), **kwargs)
+            return super().new_from_dict(cls.from_netCDF(**dict_).to_dict(), **kwargs)
         else:
-            return super(VectorVariable, cls).new_from_dict(dict_, **kwargs)
+            return super().new_from_dict(dict_, **kwargs)
 
 
     @classmethod
@@ -1191,7 +1257,7 @@ class VectorVariable(gridded.VectorVariable, Environment):
         units = units if units else self._gnome_unit #no need to convert here, its handled in the subcomponents
         if extrapolate is None:
             extrapolate = self.extrapolation_is_allowed
-        value = super(VectorVariable, self).at(points, time,
+        value = super().at(points, time,
                                                units=units,
                                                extrapolate=extrapolate,
                                                unmask=unmask,
@@ -1224,11 +1290,16 @@ class VectorVariable(gridded.VectorVariable, Environment):
         '''
 
         raw_u = self.variables[0].data[:]
-        raw_v = self.variables[1].data[:]
+        raw_v = self.variables[1].data[:]        
 
         if self.depth is not None:
-            raw_u = raw_u[:, self.depth.surface_index]
-            raw_v = raw_v[:, self.depth.surface_index]
+            try:
+                raw_u = raw_u[:, self.depth.surface_index]
+                raw_v = raw_v[:, self.depth.surface_index]
+            except IndexError:
+                #case where surface_index is for s_w dimension and data is s_rho
+                raw_u = raw_u[:, self.depth.surface_index-1]
+                raw_v = raw_v[:, self.depth.surface_index-1]
 
         if np.any(np.array(raw_u.shape) != np.array(raw_v.shape)):
             # must be roms-style staggered

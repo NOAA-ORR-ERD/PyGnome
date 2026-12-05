@@ -69,7 +69,7 @@ def update_savefile(save_directory):
         # get current save file version
         allfiles = glob.glob('*')
         if 'version.txt' in allfiles:
-            with open('version.txt') as fp:
+            with open('version.txt', encoding="utf-8") as fp:
                 v = int(fp.readline())
         else:
             v = 0
@@ -428,6 +428,57 @@ def v4tov5(messages, errors):
     return messages, errors
 
 
+def v5tov6(messages, errors):
+    '''Takes a zipfile containing version 5 and up-converts it
+    to 'version 6'.
+    '''
+
+    # loading json files
+    log.debug('updating save file from v5 to v6')
+
+    jsonfiles = glob.glob('*.json')
+
+    # updating the name of spills
+    movers = []  # PyCurrentMover --> CurrentMover
+    wind_movers = []  # PyWindMover --> WindMover
+    point_wind_movers = []  # WindMover  --> PointWindMover
+    for fname in jsonfiles:
+        with open(fname, 'r', encoding='utf-8') as fn:
+            json_ = json.load(fn)
+            if 'obj_type' in json_:
+                if 'Variable' in json_['obj_type'] and 'data' not in json_ and 'data_file' in json_ and 'varname' in json_:
+                    json_['data'] = ['netCDF4.Dataset', json_['data_file'], json_['varname']]
+                    with open(fname, 'w', encoding='utf-8') as fp:
+                        json.dump(json_, fp, indent=4)
+                    if json_.get('grid', None) is not None:
+                        #need to go into the grid object, and update the filename if it is None.
+                        #because it will be a reference to another object, we need to load that json
+                        grid_ref = json_['grid']
+                        if os.path.exists(grid_ref):
+                            with open(grid_ref, 'r', encoding='utf-8') as gf:
+                                grid_json = json.load(gf)
+                                if 'filename' in grid_json and grid_json['filename'] is None:
+                                    grid_json['filename'] = json_['grid_file']
+                            with open(grid_ref, 'w', encoding='utf-8') as gf:
+                                json.dump(grid_json, gf, indent=4)
+                    if json_.get('depth', None) is not None:
+                        #same thing with depth
+                        depth_ref = json_['depth']
+                        if os.path.exists(depth_ref):
+                            with open(depth_ref, 'r', encoding='utf-8') as df:
+                                depth_json = json.load(df)
+                                depth_json['filename'] = json_['data_file']
+                                depth_json['data_file'] = json_['data_file']
+                                depth_json['grid_file'] = json_['grid_file']
+                                depth_json['grid'] = json_['grid']
+                                depth_json['time'] = json_['time']
+                            with open(depth_ref, 'w', encoding='utf-8') as df:
+                                json.dump(depth_json, df, indent=4)
+    messages.append('**Update from v5 to v6 successful**')
+    return messages, errors
+    
+
+
 def extract_zipfile(zip_file, to_folder='.'):
     def work(zf):
         folders = [name for name in zf.namelist()
@@ -493,4 +544,4 @@ def sanitize_filename(fname):
     # return re.sub(r'[\\\\/*?:"<>|]', "", fname).replace(" ", "_")
 
 
-all_update_steps = [v0tov1, v1tov2, v2tov3, v3tov4, v4tov5]
+all_update_steps = [v0tov1, v1tov2, v2tov3, v3tov4, v4tov5, v5tov6]

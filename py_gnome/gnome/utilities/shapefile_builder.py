@@ -81,7 +81,7 @@ class ParticleShapefileBuilder(ShapefileBuilder):
         :param filename: Full path and basename of the shape file.
         :param zip: If we should zip the final shapefile results.
         '''
-        super(ParticleShapefileBuilder, self).__init__(filename, zip_output,
+        super().__init__(filename, zip_output,
                                                        timeoffset, **kwargs)
 
     def append(self, sc):
@@ -89,7 +89,7 @@ class ParticleShapefileBuilder(ShapefileBuilder):
         Given a spill container, write out the current particle data to a
         data frame
         """
-        super(ParticleShapefileBuilder, self).append(sc)
+        super().append(sc)
         current_datetime_utc = None
         if self.timeoffset is not None:
             current_timezone_by_offset = datetime.timezone(datetime.timedelta(minutes=int(self.timeoffset*60)))
@@ -132,7 +132,7 @@ class ParticleShapefileBuilder(ShapefileBuilder):
         # polygon for boundary.
         if not self.data_frames:
             self.geometry_type = 'Point'
-        super(ParticleShapefileBuilder, self).write()
+        super().write()
 
 
 def area_in_meters(this_hull):
@@ -149,7 +149,7 @@ class BoundaryShapefileBuilder(ShapefileBuilder):
         :param filename: Full path and basename of the shape file.
         :param zip: If we should zip the final shapefile results.
         '''
-        super(BoundaryShapefileBuilder, self).__init__(filename, zip_output,
+        super().__init__(filename, zip_output,
                                                        timeoffset, **kwargs)
 
     def append(self, sc, separate_by_spill=True, hull_ratio=0.5,
@@ -158,7 +158,7 @@ class BoundaryShapefileBuilder(ShapefileBuilder):
         Given a spill container, write out the current boundary data to a
         data frame
         """
-        super(BoundaryShapefileBuilder, self).append(sc)
+        super().append(sc)
         # If we have a tuple or list for sc, we need to grab the timestep
         # out of the first
         current_time_stamp = None
@@ -213,7 +213,7 @@ class BoundaryShapefileBuilder(ShapefileBuilder):
         # polygon for boundary.
         if not self.data_frames:
             self.geometry_type = 'Polygon'
-        super(BoundaryShapefileBuilder, self).write()
+        super().write()
 
 
 class ContourShapefileBuilder(ShapefileBuilder):
@@ -222,7 +222,7 @@ class ContourShapefileBuilder(ShapefileBuilder):
         :param filename: Full path and basename of the shape file.
         :param zip: If we should zip the final shapefile results.
         '''
-        super(ContourShapefileBuilder, self).__init__(filename, zip_output,
+        super().__init__(filename, zip_output,
                                                       timeoffset, **kwargs)
 
     def append(self, sc, cutoff_struct=None, hull_ratio=0.5,
@@ -253,7 +253,7 @@ class ContourShapefileBuilder(ShapefileBuilder):
         # Middle bins are cutoffs[previous] < [data] < cutoffs[current]
         # Last "high" bin is always cutoffs[previous] < [data]
 
-        super(ContourShapefileBuilder, self).append(sc)
+        super().append(sc)
         # Look in the spill container and get a list of spills
         # Make sure they are defined in the cutoffs_per_spill
         # If they are, we loop through each spill
@@ -304,4 +304,4 @@ class ContourShapefileBuilder(ShapefileBuilder):
         # polygon for boundary.
         if not self.data_frames:
             self.geometry_type = 'Polygon'
-        super(ContourShapefileBuilder, self).write()
+        super().write()

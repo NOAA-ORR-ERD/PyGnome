@@ -41,7 +41,7 @@ class RandomMover(CyMover):
     _schema = RandomMoverSchema
 
     def __init__(self,
-                 diffusion_coef=100000.0,
+                 diffusion_coef=1.0E5,
                  uncertain_factor=2.0,
                  **kwargs):
         # Uses super to invoke CyMover__init__ method.
@@ -62,7 +62,7 @@ class RandomMover(CyMover):
         self.mover = CyRandomMover(diffusion_coef=diffusion_coef,
                                    uncertain_factor=uncertain_factor)
 
-        super(RandomMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     @property
     def data_start(self):
@@ -115,7 +115,7 @@ class IceAwareRandomMover(RandomMover):
 
     def __init__(self, ice_concentration=None, **kwargs):
         self.ice_concentration = ice_concentration
-        super(IceAwareRandomMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     @classmethod
     def from_netCDF(cls, filename=None,
@@ -166,7 +166,7 @@ class IceAwareRandomMover(RandomMover):
             ice_vel_factor[water_mask] = 1
             ice_vel_factor[interp_mask] = 1 - ((ice_vel_factor[interp_mask] - 0.2) * 10) / 6
 
-            deltas = (super(IceAwareRandomMover, self)
+            deltas = (super()
                       .get_move(sc, time_step, model_time_datetime))
 
             #deltas *= ice_vel_factor[:,None]
@@ -175,7 +175,7 @@ class IceAwareRandomMover(RandomMover):
 
             return deltas
         else:
-            return (super(IceAwareRandomMover, self)
+            return (super()
                       .get_move(sc, time_step, model_time_datetime))
 
 

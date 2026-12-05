@@ -51,7 +51,7 @@ class Grid(Environment):
 
         self.grid.load_data(filename, topology_file)
 
-        super(Grid, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def __repr__(self):
         self_ts = None

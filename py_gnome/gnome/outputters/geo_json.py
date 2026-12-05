@@ -92,7 +92,7 @@ class TrajectoryGeoJsonOutput(Outputter):
         self.round_to = round_to
         self.output_dir = output_dir
 
-        super(TrajectoryGeoJsonOutput, self).__init__(output_dir=output_dir,
+        super().__init__(output_dir=output_dir,
                                                       **kwargs)
 
     # def prepare_for_model_run(self, *args, **kwargs):
@@ -113,7 +113,7 @@ class TrajectoryGeoJsonOutput(Outputter):
 
     def write_output(self, step_num, islast_step=False):
         'dump data in geojson format'
-        super(TrajectoryGeoJsonOutput, self).write_output(step_num,
+        super().write_output(step_num,
                                                           islast_step)
 
         if not self._write_step:
@@ -279,14 +279,14 @@ class IceGeoJsonOutput(Outputter):
         else:
             self.ice_movers = []
 
-        super(IceGeoJsonOutput, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def clean_output_files(self):
         pass
 
     def write_output(self, step_num, islast_step=False):
         'dump data in geojson format'
-        super(IceGeoJsonOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if self.on is False or not self._write_step:
             return None
@@ -374,4 +374,4 @@ class IceGeoJsonOutput(Outputter):
 
     def rewind(self):
         'remove previously written files'
-        super(IceGeoJsonOutput, self).rewind()
+        super().rewind()

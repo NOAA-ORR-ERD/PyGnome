@@ -80,7 +80,7 @@ class ShipDriftMover(Mover):
 
         self.mover = Mover()
 
-        super(ShipDriftMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         # have to override any uncertainty
         # self.grid.load_data(wind_file, topology_file)
@@ -151,7 +151,7 @@ class ShipDriftMover(Mover):
         :param model_time_datetime: current time of model as a date time object
         """
         # not sure if we need to redefine this or what we want to do here
-        super(ShipDriftMover, self).prepare_for_model_step(sc, time_step,
+        super().prepare_for_model_step(sc, time_step,
                                                            model_time_datetime)
 
         # if no particles released, then no need for windage

@@ -40,7 +40,7 @@ class Emulsification(Weatherer):
             kwargs['make_default_refs'] = \
                 kwargs.pop('make_default_refs', False)
 
-        super(Emulsification, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.array_types.update({'age': gat('age'),
                                  'bulltime': gat('bulltime'),
                                  'frac_water': gat('frac_water'),
@@ -61,7 +61,7 @@ class Emulsification(Weatherer):
         # create 'water_content' key if it doesn't exist
         # let's only define this the first time
         if self.on:
-            super(Emulsification, self).prepare_for_model_run(sc)
+            super().prepare_for_model_run(sc)
             sc.mass_balance['water_content'] = 0.0
             self._bw = 0
 
@@ -72,7 +72,7 @@ class Emulsification(Weatherer):
         '''
 
         # do we need this?
-        super(Emulsification, self).prepare_for_model_step(sc,
+        super().prepare_for_model_step(sc,
                                                            time_step,
                                                            model_time)
         if not self.active:

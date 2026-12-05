@@ -87,7 +87,7 @@ class Waves(Environment):
             kwargs['make_default_refs'] = \
                 kwargs.pop('make_default_refs', False)
 
-        super(Waves, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def validate(self):
         #Waves object may be present in the model with no refs attached. Requirement by the web client...

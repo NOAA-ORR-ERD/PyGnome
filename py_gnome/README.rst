@@ -1,4 +1,3 @@
-
 .. image:: graphics/new_gnome_icon/GNOME_logo_450px-wide.png
    :alt: GNOME Logo
    :align: center
@@ -15,7 +14,10 @@ Introduction
 developed by the National Oceanic and Atmospheric Administration (**NOAA**),
 Office of Response and Restoration (**ORR**), Emergency Response Division.
 
-It is designed to support oil and other hazardous material spills in the coastal environment, and is also a ful featured, flexible particle tracking system, that can be used for other oceangraphic transport applications, such as fish larvae, maringe debris, etc.
+It is designed to support oil and other hazardous material spills in the
+coastal environment, and is also a full featured, flexible particle tracking
+system, that can be used for other oceanographic transport applications,
+such as fish larvae, marine debris, etc.
 
 PyGNOME is a python package that encapsulates GNOME's functionality.
 
@@ -39,46 +41,18 @@ Installation
 ============
 
 We have put some effort into making this package reasonably easy,
-or at least possible, to install in a number of ways on a few different computing platforms:
+or at least possible, to install on a few different computing platforms:
 
  - OS-X
  - Windows
- - Linux (tested on CentOS 7)
+ - Linux
 
-At this time, it must be compiled from the source code.
+This package contains modules written in C/C++, and they must be
+compiled for this package to function, and we primarily use the conda
+pacakges and the pixi environment manager for working with PyGNOME.
+Conda pacakges are built primarily for scientific, engineering, and math applications.
 
-The "tricky" part is installing the dependencies: details in the following:
+It is now the only supported way to get set up to use ``PyGNOME``,
+and it is used in our development and testing process.
 
-`Install using conda <./Installing.rst>`_
-
-The conda package manager is built primarily for scientific, engineering,
-and math applications it is the easiest way to get set up to use ``PyGNOME``, and it what is used in our development and testing process.
-
-If you don't want to / can't use conda -- here are some notes on that:
-
-`Installing Without Conda <./Install_without_conda.rst>`_
-
-
-The WebGNOME Interface:
-=======================
-
-Scripting is the most featureful way to access PyGNOME's capabilities.
-However we have developed a system that allows a user to create and run PyGNOME models from a web browser.
-
-There is a publicly available instance of WebGNOME at:
-
-https://gnome.orr.noaa.gov
-
-If you want to run your own instance of WebGNOME, the code is in the following projects:
-
-- `WebGnomeAPI <https://github.com/NOAA-ORR-ERD/WebGnomeAPI>`_:
-  A web server that implements the PyGNOME interface
-- `WebGnomeClient <https://github.com/NOAA-ORR-ERD/WebGnomeClient>`_:
-  A Web application for setting up and running PyGNOME models
-
-**Fair Warning:**
-
-The WebGNOME system is under active development, and by its very nature does not expose the full capabilities of PyGNOME.
-
-
-
+`Install using conda pacakges <./Installing.rst>`_

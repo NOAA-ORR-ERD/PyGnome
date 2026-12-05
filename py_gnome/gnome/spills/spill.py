@@ -8,7 +8,6 @@ and
 Substance -- what the types of the elements are.
 
 (currently there are only two substances: GnomeOIl and NonWeatheringSubstance)
-
 """
 
 from datetime import datetime
@@ -79,11 +78,11 @@ class SpillSchema(ObjTypeSchema):
     )
     amount = SchemaNode(
         Float(),
-        missing=0, save=True, update=True
+        missing=1, save=True, update=True
     )
-    amount_uncertainty_scale = SchemaNode(
-        Float(), missing=drop, save=True, update=True
-    )
+#     amount_uncertainty_scale = SchemaNode(
+#         Float(), missing=drop, save=True, update=True
+#     )
     _appearance = SpillAppearanceSchema(
         save=True, update=True, missing=drop, test_equal=False
     )
@@ -118,7 +117,7 @@ class Spill(BaseSpill):
     def __init__(self,
                  on=True,  # fixme: this shouldn't be the first parameter!
                  num_elements=1000,
-                 amount=0,  # could be volume or mass
+                 amount=1,  # could be volume or mass
                  units='kg',
                  substance=None,
                  release=None,
@@ -132,11 +131,11 @@ class Spill(BaseSpill):
 
         :param num_elements=1000: number of elements to use
 
-        :param amount=0: Amount of the release -- can be volume or mass.
+        :param amount=1: Amount of the release -- can be volume or mass.
                          which is determined by the units
         :type amount: float (volume or mass)
 
-        :param units: units of the amount: can be volume or mass, any units
+        :param units='kg': units of the amount: can be volume or mass, any units
                       supported by nucos. (e.g. tonnes, kg, bbl, gal, )
         :type units: str
 
@@ -163,7 +162,7 @@ class Spill(BaseSpill):
             Define either volume or mass in 'amount' attribute and provide
             appropriate 'units'.
         """
-        super(Spill, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.on = on
         self.substance = substance
         if release is None:
@@ -179,18 +178,6 @@ class Spill(BaseSpill):
 
         self.units = units
 
-        # self.units = nucos.get_abbreviation(units)
-        # # special cases until pynucos is updated
-        # if self.units == 'tons':
-        #     self.units = 'ton'
-        # elif self.units == 'tonne':
-        #     self.units = 'mt'
-        # if self.units not in ['bbl', 'gal', 'm³', 'kg', 'ton', 'mt']:
-        #     msg = ('The spill amount unit {0} is outside of the standard set: '
-        #            '["bbl", "gal", "m³", "kg", "ton", "mt"] and will not work correctly '
-        #            'in WebGNOME.'.format(self.units))
-        #     #self.logger.warning(msg)
-        #     warnings.warn('warning: ' + msg)
         self.amount = amount
 
         self.water = water
@@ -433,7 +420,6 @@ class Spill(BaseSpill):
         self.array_types = {}
         self._num_released = 0
         self.release.rewind()
-#         self.data.rewind()
 
     def prepare_for_model_run(self, timestep):
         '''
@@ -447,10 +433,12 @@ class Spill(BaseSpill):
         Releases and partially initializes new LEs
         Note: this will have to be updated if we allow backwards runs for continuous spills
         """
+        # Fixme: this has a bit too much logic in here that should be in the release objects.
+        #        e.g. they should keep track of what they have already released.
         if not self.on:
             return 0
         idx = sc.spills.index(self)
-        expected_num_release = self.release.num_elements_after_time(end_time)
+        expected_num_release = self.release.num_elements_after_time(end_time, end_time - start_time)
         actual_num_release = self._num_released
         to_rel = expected_num_release - actual_num_release
         if to_rel <= 0:
@@ -461,14 +449,15 @@ class Spill(BaseSpill):
         sc['spill_num'][-to_rel:] = idx
 
         # Partial initialization from various objects
-        self.release.initialize_LEs(to_rel, sc, start_time, end_time)
+        self.release.initialize_elements(to_rel, sc, start_time, end_time)
 
+        # fixme -- why is this here ???
         if 'frac_coverage' in sc:
             sc['frac_coverage'][-to_rel:] = self.frac_coverage
 
-        self.substance.initialize_LEs(to_rel, sc, environment=environment)
+        self.substance.initialize_elements(to_rel, sc, environment=environment)
 
-        self.release.initialize_LEs_post_substance(to_rel, sc,
+        self.release.initialize_elements_post_substance(to_rel, sc,
                                                    start_time, end_time,
                                                    environment=environment)
 
@@ -538,7 +527,7 @@ def point_line_spill(num_elements,
                      end_position=None,
                      end_release_time=None,
                      substance=None,
-                     amount=0,
+                     amount=1,
                      units='kg',
                      water=None,
                      on=True,
@@ -572,10 +561,10 @@ def point_line_spill(num_elements,
     :param substance=None: Type of oil spilled.
     :type substance: Substance object
 
-    :param amount=None: mass or volume of oil spilled
+    :param amount=1: mass or volume of oil spilled
     :type amount: float
 
-    :param units=None: units for amount spilled
+    :param units='kg': units for amount spilled
     :type units: str
 
     :param windage_range: Percentage range for windage.
@@ -624,7 +613,7 @@ def surface_point_line_spill(num_elements,
                              end_position=None,
                              end_release_time=None,
                              substance=None,
-                             amount=0,
+                             amount=1,
                              units='kg',
                              water=None,
                              on=True,
@@ -656,10 +645,10 @@ def surface_point_line_spill(num_elements,
     :param substance=None: Type of oil spilled.
     :type substance: Substance object
 
-    :param amount: mass or volume of oil spilled, defaults to None
+    :param amount=1: mass or volume of oil spilled, defaults to None
     :type amount: float
 
-    :param units: units for amount spilled, defaults to None
+    :param units='kg': units for amount spilled, defaults to None
     :type units: str
 
     :param windage_range: Percentage range for windage.
@@ -703,7 +692,6 @@ def surface_point_line_spill(num_elements,
 
     return spill
 
-
 def grid_spill(bounds,
                resolution,
                release_time,
@@ -727,19 +715,23 @@ def grid_spill(bounds,
 
     :type bounds: 2x2 numpy array or equivalent
 
-    :param resolution: resolution of grid -- it will be a resoluiton X
-                       resolution grid
-    :type resolution: integer
+    :param resolution: resolution of grid -- (num_lon, num_lat)
+                       if a single value, the resolution will be
+                       adjusted to get a square grid with that
+                       average resolution.
 
-    :param substance=None: Type of oil spilled.
-    :type substance: str or OilProps
+    :type resolution: length-2 tuple of integers: `(longitude_res, latitude_res)`
+                      or single integer.
 
-    :param float amount=None: mass or volume of oil spilled
+    :param substance=None: Substance spilled.
+    :type substance: Substance object
 
-    :param str units=None: units for amount spilled
+    :param float amount=1: mass or volume of oil spilled
+
+    :param str units='kg': units for amount spilled
 
     :param release_time: time the LEs are released (datetime object)
-    :type release_time: datetime.datetime
+    :type release_time: iso datetime string or datetime.datetime
 
     :param windage_range: Percentage range for windage.
                           Active only for surface particles
@@ -780,7 +772,7 @@ def subsurface_spill(num_elements,
                      distribution_type='droplet_size',
                      end_release_time=None,
                      substance=None,
-                     amount=0,
+                     amount=1,
                      units='kg',
                      water=None,
                      on=True,
@@ -828,9 +820,9 @@ def subsurface_spill(num_elements,
 
     :param str density_units='kg/m^3':
 
-    :param float amount=None: mass or volume of oil spilled.
+    :param float amount=1: mass or volume of oil spilled.
 
-    :param str units=None: must provide units for amount spilled.
+    :param str units='kg': must provide units for amount spilled.
 
     :param windage_range: Percentage range for windage.
                           Active only for surface particles
@@ -906,7 +898,7 @@ def spatial_release_spill(start_positions,
                           substance=None,
                           water=None,
                           on=True,
-                          amount=0,
+                          amount=1,
                           units='kg',
                           windage_range=None,
                           windage_persist=None,
@@ -937,7 +929,7 @@ def polygon_release_spill(filename,
                           substance=None,
                           water=None,
                           on=True,
-                          amount=0,
+                          amount=1,
                           units='kg',
                           windage_range=None,
                           windage_persist=None,

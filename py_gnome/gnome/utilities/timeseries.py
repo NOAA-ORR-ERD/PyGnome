@@ -86,7 +86,7 @@ class Timeseries(GnomeId):
             Converts string to integer defined by
             gnome.basic_types.ts_format.*
         """
-        super(Timeseries, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         if (timeseries is None and filename is None):
             timeseries = np.array([(sec_to_date(zero_time()), [0.0, 0.0])],
                                   dtype=basic_types.datetime_value_2d)
@@ -150,7 +150,7 @@ class Timeseries(GnomeId):
     def __eq__(self, o):
         """
         """
-        t1 = super(Timeseries, self).__eq__(o)
+        t1 = super().__eq__(o)
         return t1 and hasattr(self, 'ossm') and np.all(self.ossm.timeseries == o.ossm.timeseries)
 
     def get_start_time(self):

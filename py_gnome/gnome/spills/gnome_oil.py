@@ -185,7 +185,7 @@ class GnomeOil(Substance):
 
             super_kwargs = self._init_from_json(**kwargs)
 
-        super(GnomeOil, self).__init__(**super_kwargs)
+        super().__init__(**super_kwargs)
 
         self.filename = filename
         self.oil_name = oil_name
@@ -330,11 +330,11 @@ class GnomeOil(Substance):
         return GnomeOil(oil_info)
 
     def to_dict(self, json_=None):
-        json_ = super(GnomeOil, self).to_dict(json_=json_)
+        json_ = super().to_dict(json_=json_)
 
         return json_
 
-    def initialize_LEs(self, to_rel, arrs, environment=None):
+    def initialize_elements(self, to_rel, arrs, environment=None):
         '''
         :param to_rel - number of new LEs to initialize
         :param arrs - dict-like of data arrays representing LEs
@@ -362,7 +362,7 @@ class GnomeOil(Substance):
         # initialize mass_components
         arrs['mass_components'][sl] = (np.asarray(self.mass_fraction, dtype=np.float64) * (arrs['mass'][sl].reshape(len(arrs['mass'][sl]), -1)))
 
-        super(GnomeOil, self).initialize_LEs(to_rel, arrs)
+        super().initialize_elements(to_rel, arrs)
 
     def _set_pc_values(self, prop, values):
         """

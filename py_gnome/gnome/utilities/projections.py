@@ -149,7 +149,7 @@ class GeoProjection(GnomeId):
         :type image_size: Struct of the form (width, height)
 
         """
-        super(GeoProjection, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.center = None
         self.offset = None
         self.scale = None

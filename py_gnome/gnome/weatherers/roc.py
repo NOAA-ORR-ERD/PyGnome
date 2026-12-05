@@ -69,7 +69,7 @@ class Response(Weatherer):
 
     def __init__(self, timeseries=None,
                  **kwargs):
-        super(Response, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.timeseries = timeseries
         self._report = []
@@ -246,7 +246,7 @@ class PlatformUnitsSchema(MappingSchema):
             self.add(SchemaNode(String(), missing=drop, name=k,
                                 validator=OneOf(v[2])))
 
-        super(PlatformUnitsSchema, self).__init__()
+        super().__init__()
 
 
 class PlatformSchema(base_schema.ObjTypeSchema):
@@ -266,7 +266,7 @@ class PlatformSchema(base_schema.ObjTypeSchema):
         self.add(SchemaNode(String(), name="type", missing=drop, save=True,
                             update=True))
 
-        super(PlatformSchema, self).__init__()
+        super().__init__()
 
 
 class Platform(GnomeId):
@@ -309,7 +309,7 @@ class Platform(GnomeId):
 
     base_dir = os.path.dirname(__file__)
 
-    with open(os.path.join(base_dir, 'platforms.json'), 'r') as f:
+    with open(os.path.join(base_dir, 'platforms.json'), 'r', encoding="utf-8") as f:
         js = json.load(f)
         plat_types = dict(zip([t['name'] for t in js['vessel']],
                               js['vessel']))
@@ -344,7 +344,7 @@ class Platform(GnomeId):
 
         self._ts_spray_time = 0.
 
-        super(Platform, self).__init__()
+        super().__init__()
 
     def get(self, attr, unit=None):
         val = getattr(self, attr)
@@ -595,7 +595,7 @@ class DisperseUnitsSchema(MappingSchema):
             self.add(SchemaNode(String(), missing=drop, name=k,
                                 validator=OneOf(v[2])))
 
-        super(DisperseUnitsSchema, self).__init__()
+        super().__init__()
 
 
 class DisperseSchema(ResponseSchema):
@@ -623,7 +623,7 @@ class DisperseSchema(ResponseSchema):
         # need to do this because of order of class definitions
         self.add(DisperseUnitsSchema(missing=drop, save=True, update=True))
         self.children[-1].name = 'units'
-        super(DisperseSchema, self).__init__()
+        super().__init__()
 
 
 class Disperse(Response):
@@ -691,7 +691,7 @@ class Disperse(Response):
                  wind=None,
                  onsite_reload_refuel=False,
                  **kwargs):
-        super(Disperse, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.transit = transit
         self.pass_length = pass_length
@@ -1698,7 +1698,7 @@ class Burn(Response):
                  burn_efficiency_type=None,
                  units=_si_units,
                  **kwargs):
-        super(Burn, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.array_types.update({'mass':  gat('mass'),
                                  'density': gat('density'),
@@ -2126,7 +2126,7 @@ class Skim(Response):
                  transit_time=None,
                  units=_si_units,
                  **kwargs):
-        super(Skim, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.speed = speed
         self.storage = storage

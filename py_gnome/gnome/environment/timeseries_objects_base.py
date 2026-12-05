@@ -73,7 +73,7 @@ class TimeseriesData(GnomeId):
         self.data = data
         self.time = time
         self.extrapolate = extrapolate
-        super(TimeseriesData, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     #
     # Subclasses should override\add any attribute property function
@@ -284,7 +284,7 @@ class TimeseriesVector(GnomeId):
         self.units = units
         self.time = time
 
-        super(TimeseriesVector, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     @property
     def time(self):

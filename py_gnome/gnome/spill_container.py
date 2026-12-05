@@ -369,7 +369,7 @@ class SpillContainer(AddLogger, SpillContainerData):
     world_point_types
     """
     def __init__(self, uncertain=False):
-        super(SpillContainer, self).__init__(uncertain=uncertain)
+        super().__init__(uncertain=uncertain)
         self.spills = OrderedCollection(dtype=gnome.spills.spill.Spill)
         self.spills.register_callback(self._spills_changed,
                                       ('add', 'replace', 'remove'))
@@ -1115,7 +1115,7 @@ class SpillContainerPair(SpillContainerPairData):
         else:
             u_sc = None
 
-        super(SpillContainerPair, self).__init__(sc, u_sc)
+        super().__init__(sc, u_sc)
 
     def rewind(self):
         'rewind spills in spill_container'

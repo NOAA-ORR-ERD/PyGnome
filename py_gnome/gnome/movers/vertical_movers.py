@@ -43,7 +43,7 @@ class RiseVelocityMover(CyMover):
         """
         self.mover = CyRiseVelocityMover()
 
-        super(RiseVelocityMover, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         self.array_types['rise_vel'] = gat('rise_vel')
 
@@ -87,7 +87,7 @@ class TamocRiseVelocityMover(RiseVelocityMover):
     are droplet_diameter and density array types
     """
     def __init__(self, *args, **kwargs):
-        super(TamocRiseVelocityMover, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         self.array_types.update({'density': gat('density'),
                                  'droplet_diameter': gat('droplet_diameter')})

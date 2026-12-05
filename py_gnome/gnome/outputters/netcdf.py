@@ -23,6 +23,14 @@ from .outputter import Outputter, BaseOutputterSchema, OutputterFilenameMixin
 # in the output - these are constants. The instance var_attributes are stored
 # with the NetCDFOutput object
 
+_CODES_TO_EXCLUDE = {'not_released', 'off_maps', 'evaporated', 'to_be_removed'}
+_STATUS_CODES = [(v.value, v.name) for v in oil_status
+                                   if v.name not in _CODES_TO_EXCLUDE]
+
+status_code_flag_meetings = " ".join(f"{v}:{n}" for v, n in _STATUS_CODES)
+status_code_flag_values = [v for v, n in _STATUS_CODES]
+
+
 var_attributes = {
     'time': {'long_name': 'time since the beginning of the simulation',
              'standard_name': 'time',
@@ -56,9 +64,8 @@ var_attributes = {
             },
     'status_codes': {
         'long_name': 'particle status code',
-        'flag_values': [v.value for v in oil_status],
-        'flag_meanings': " ".join("{}:{}".format(v.value, v.name)
-                                  for v in oil_status)
+        'flag_values': status_code_flag_values,
+        'flag_meanings': status_code_flag_meetings
                      },
     'spill_num': {'long_name': 'spill to which the particle belongs'},
     'id': {'long_name': 'particle ID',
@@ -105,6 +112,9 @@ var_attributes = {
     'fate_status': {},
 
     # weathering data
+    'standard_density': {
+        'long_name': 'density of substance used to convert mass to/from volume',
+        'units': 'kg/m^3'},
     'floating': {
         'long_name': 'total mass floating in water after each time step',
         'units': 'kilograms'},
@@ -170,12 +180,6 @@ class NetCDFOutputSchema(BaseOutputterSchema):
     compress = SchemaNode(
         Bool(), missing=drop, save=True, update=True
     )
-    _start_idx = SchemaNode(
-        Int(), missing=drop, save=True, read_only=True, test_equal=False
-    )
-    _middle_of_run = SchemaNode(
-        Bool(), missing=drop, save=True, read_only=True, test_equal=False
-    )
     zip_output = SchemaNode(
         Boolean(), missing=drop, save=True, update=True
     )
@@ -193,7 +197,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
     >>> model.outputters += gnome.netcdf_outputter.NetCDFOutput(
                 os.path.join(base_dir,'sample_model.nc'), which_data='most')
 
-    `which_data` flag is used to set which data to add to the netcdf file:
+    ``which_data`` flag is used to set which data to add to the netcdf file:
 
     'standard' : the basic stuff most people would want
 
@@ -208,10 +212,10 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
        cf_attributes is a class attribute: a dict
        that contains the global attributes per CF convention
 
-       The attribute: `.arrays_to_output` is a set of the data arrays that
+       The attribute: ``.arrays_to_output`` is a set of the data arrays that
        will be added to the netcdf file. array names may be added to or removed
        from this set before a model run to customize what gets output:
-       `the_netcdf_outputter.arrays_to_output.add['rise_vel']`
+       ``the_netcdf_outputter.arrays_to_output.add['rise_vel']``
 
        Since some of the names of the netcdf variables are different from the
        names in the SpillContainer data_arrays, this list uses the netcdf names
@@ -279,8 +283,6 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
                  # FIXME: this should not be default, but since we don't have
                  #        a way for WebGNOME to set it yet..
                  surface_conc="kde",
-                 # _middle_of_run=False,
-                 _start_idx=0,
                  **kwargs):
         """
         Constructor for Net_CDFOutput object. It reads data from cache and
@@ -302,8 +304,8 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
             attributes
         :type which_data: string -- one of {'standard', 'most', 'all'}
 
-        NOTE: if you want a custom set of output arrays, you can cahnge the
-        `.self.arrays_to_output` set after initialization.
+        NOTE: if you want a custom set of output arrays, you can change the
+        ``.self.arrays_to_output`` set after initialization.
 
         Optional arguments passed on to base class (kwargs):
 
@@ -329,9 +331,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
 
         # uncertain file is only written out if model is uncertain
 
-        ## why is this even here ?!?!
-        # kwargs['_middle_of_run'] = _middle_of_run
-        super(NetCDFOutput, self).__init__(filename=filename,
+        super().__init__(filename=filename,
                                            surface_conc=surface_conc,
                                            # _middle_of_run,
                                            **kwargs)
@@ -370,12 +370,15 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         # up to 0.5MB tested better for large datasets, but
         # we don't want to have far-too-large files for the
         # smaller ones
-        # The default in netcdf4 is 1 -- which works really badly
+        # The default in netcdf4 is (was) 1 -- which works really badly
         self._chunksize = 1024
 
         # need to keep track of starting index for writing data since variable
         # number of particles are released
-        self._start_idx = _start_idx
+        # need uncertainty start index since particles can be removed if they go off map
+        # so the particle counts might not match
+        self._start_idx = 0
+        self._start_idx_u = 0
 
         # define NetCDF variable attributes that are instance attributes here
         # It is set in prepare_for_model_run():
@@ -559,7 +562,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         if not self.on:
             return
 
-        super(NetCDFOutput, self).prepare_for_model_run(model_start_time,
+        super().prepare_for_model_run(model_start_time,
                                                         spills, **kwargs)
 
         # this should have been called by the super class version
@@ -599,7 +602,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
                 for var_name in self.arrays_to_output:
                     # the special cases:
                     if var_name in ('latitude', 'longitude', 'depth'):
-                        # these don't  map directly to an array_type
+                        # these don't map directly to an array_type
                         dt = world_point_type
                         shape = ('data', )
                         chunksz = (self._chunksize,)
@@ -632,6 +635,14 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
                     # give this grp a dimension for time
                     grp.createDimension('time', None)  # unlimited
 
+                    # add time variable to subgroup
+                    # self._create_nc_var(grp, 'time', np.float64,
+                    #                     ('time',), (256,))
+                    self._create_nc_var(grp,
+                                        var_name='time',
+                                        dtype='float',
+                                        shape=('time',),
+                                        chunksz=(256,))
                     for key in sc.mass_balance:
                         # mass_balance variables get a smaller chunksize
                         self._create_nc_var(grp,
@@ -647,6 +658,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         # need to keep track of starting index for writing data since variable
         # number of particles are released
         self._start_idx = 0
+        self._start_idx_u = 0
 
     def _create_nc_var(self, grp, var_name, dtype, shape, chunksz):
         # fixme: why is this even here? it's wrapping a single call???
@@ -712,7 +724,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
 
         Use super to call base class write_output method
         """
-        super(NetCDFOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         # if self.on is False or not self._write_step:
         if self.on is False:
@@ -737,23 +749,30 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
                     pc = rg_vars['particle_count']
                     pc[idx] = len(sc)
 
-                    _end_idx = self._start_idx + pc[idx]
+                    if sc.uncertain:
+                        _start_index = self._start_idx_u
+                    else:
+                        _start_index = self._start_idx
+                    _end_idx = _start_index + pc[idx]
 
                     # add the data:
                     for var_name in self.arrays_to_output:
                         # special case positions:
                         if var_name == 'longitude':
-                            rg_vars['longitude'][self._start_idx:_end_idx] = sc['positions'][:, 0]
+                            rg_vars['longitude'][_start_index:_end_idx] = sc['positions'][:, 0]
                         elif var_name == 'latitude':
-                            rg_vars['latitude'][self._start_idx:_end_idx] = sc['positions'][:, 1]
+                            rg_vars['latitude'][_start_index:_end_idx] = sc['positions'][:, 1]
                         elif var_name == 'depth':
-                            rg_vars['depth'][self._start_idx:_end_idx] = sc['positions'][:, 2]
+                            rg_vars['depth'][_start_index:_end_idx] = sc['positions'][:, 2]
                         else:
-                            rg_vars[var_name][self._start_idx:_end_idx] = sc[var_name]
+                            rg_vars[var_name][_start_index:_end_idx] = sc[var_name]
 
                     # write mass_balance data
                     if sc.mass_balance:
                         grp = rootgrp.groups['mass_balance']
+                        grp.variables['time'][idx] = nc.date2num(time_stamp,
+                                                        grp.variables['time'].units,
+                                                        grp.variables['time'].calendar)
                         for key, val in sc.mass_balance.items():
                             if key not in grp.variables:
                                 self._create_nc_var(grp,
@@ -762,6 +781,10 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
                                                     )
                             grp.variables[key][idx] = val
 
+                if sc.uncertain:
+                    self._start_idx_u = _end_idx  # set _start_idx_u for the next timestep
+                else:
+                    self._start_idx = _end_idx  # set _start_idx for the next timestep
         # if islast_step:
         #     if self.zip_output is True:
         #         self._zip_output_files()
@@ -769,7 +792,6 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         if not self._write_step:
             return None
 
-        self._start_idx = _end_idx  # set _start_idx for the next timestep
 
         return {'filename': (self.filename,
                              self._u_filename),
@@ -790,7 +812,6 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         self.cleaned_up = True
 
     def _zip_output_files(self):
-        print("_zip_output_files called")
         zfilename = self.zip_filename
         zipf = zipfile.ZipFile(zfilename, 'w')
 
@@ -833,9 +854,10 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         internal variables.
 
         '''
-        super(NetCDFOutput, self).rewind()
+        super().rewind()
 
         self._start_idx = 0
+        self._start_idx_u = 0
 
     # fixme: we should use the code in nc_particles for this!!!
     @classmethod
@@ -1002,7 +1024,7 @@ class NetCDFOutput(Outputter, OutputterFilenameMixin):
         return (arrays_dict, weathering_data)
 
     def to_dict(self, json_=None):
-        dict_ = super(NetCDFOutput, self).to_dict(json_)
+        dict_ = super().to_dict(json_)
         if json_ == 'save':
             dict_['filename'] = os.path.join('./', dict_['filename'])
         return dict_

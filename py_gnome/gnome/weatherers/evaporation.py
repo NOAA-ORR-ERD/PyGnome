@@ -7,14 +7,11 @@ model evaporation process
 
 
 
-import copy
 
 import numpy as np
 
 from gnome import constants
-from gnome.basic_types import oil_status
 from gnome.array_types import gat
-from gnome.exceptions import ReferencedObjectNotSet
 
 from .core import WeathererSchema
 from gnome.weatherers import Weatherer
@@ -56,7 +53,7 @@ class Evaporation(Weatherer):
         else:
             make_default_refs = True
 
-        super(Evaporation, self).__init__(make_default_refs=make_default_refs, **kwargs)
+        super().__init__(make_default_refs=make_default_refs, **kwargs)
         self.array_types.update({'positions': gat('positions'),
                                  'area': gat('area'),
                                  'vol_frac_le_st': gat('vol_frac_le_st'),
@@ -75,7 +72,7 @@ class Evaporation(Weatherer):
         # create 'evaporated' key if it doesn't exist
         # let's only define this the first time
         if self.on:
-            super(Evaporation, self).prepare_for_model_run(sc)
+            super().prepare_for_model_run(sc)
 
             sc.mass_balance['evaporated'] = 0.0
             msg = ("{0._pid} init 'evaporated' key to 0.0").format(self)

@@ -86,7 +86,7 @@ class Substance(GnomeId):
         :type standard_density: float in units of kg/m^3
 
         """
-        super(Substance, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         # use defaults if set to None
         self._windage_init = InitWindages()  # value will be set by setters
@@ -152,8 +152,9 @@ class Substance(GnomeId):
     def windage_range(self, windage_range):
         windage_range = (.01, .04) if windage_range is None else windage_range
         if self._windage_init:
-            if np.any(np.asarray(windage_range) < 0) or np.asarray(windage_range).size != 2:
-                raise ValueError("'windage_range' >= (0, 0). "
+            if (np.any(np.asarray(windage_range) < 0) or np.any(np.asarray(windage_range) > 1)
+                    or np.asarray(windage_range).size != 2):
+                raise ValueError("'windage_range' >= (0, 0) and <= (1, 1). "
                                  "Nominal values vary between 1% to 4%. "
                                  "Default windage_range=(0.01, 0.04)")
             self._windage_init.windage_range = windage_range
@@ -201,7 +202,7 @@ class Substance(GnomeId):
 
         return False
 
-    def initialize_LEs(self, to_rel, arrs, environment=None):
+    def initialize_elements(self, to_rel, arrs, environment=None):
         '''
         :param to_rel - number of new LEs to initialize
         :param arrs - dict-like of data arrays representing LEs
@@ -268,7 +269,7 @@ class NonWeatheringSubstance(Substance):
     def is_weatherable(self, val):
         self.logger.warning('This substance {0} cannot be set to be weathering')
 
-    def initialize_LEs(self, to_rel, arrs, environment=None):
+    def initialize_elements(self, to_rel, arrs, environment=None):
         '''
         :param to_rel - number of new LEs to initialize
         :param arrs - dict-like of data arrays representing LEs
@@ -276,7 +277,7 @@ class NonWeatheringSubstance(Substance):
         sl = slice(-to_rel, None, 1)
         if ('fate_status' in arrs):
             arrs['fate_status'][sl] = fate.non_weather
-        super(NonWeatheringSubstance, self).initialize_LEs(to_rel, arrs, environment=environment)
+        super().initialize_elements(to_rel, arrs, environment=environment)
 
 
 

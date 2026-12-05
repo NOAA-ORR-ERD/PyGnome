@@ -72,6 +72,7 @@ from gnome.weatherers import (weatherer_sort,
                               weatherer_schemas,
                               weatherers_by_name,
                               standard_weatherering_sets,
+                              response_weatherers,
                               )
 from gnome.outputters import Outputter, NetCDFOutput, WeatheringOutput
 from gnome.outputters import schemas as out_schemas
@@ -90,6 +91,7 @@ from gnome.spills.substance import NonWeatheringSubstance
 from gnome.ops import aggregated_data, weathering_array_types, non_weathering_array_types
 from gnome.ops.viscosity import recalc_viscosity
 from gnome.ops.density import recalc_density
+from gnome.utilities.appearance import AppearanceSchema
 
 
 class ModelSchema(ObjTypeSchema):
@@ -155,6 +157,9 @@ class ModelSchema(ObjTypeSchema):
     run_backwards = SchemaNode(Bool())
 
     timezone_offset = TZOffsetSchema(missing=drop)
+    _appearance = AppearanceSchema(
+        save=True, update=True, missing=drop, test_equal=False
+    )
 
 class Model(GnomeId):
     '''
@@ -248,7 +253,7 @@ class Model(GnomeId):
                              decide which UI views it should present.
         '''
         # making sure basic stuff is in place before properties are set
-        super(Model, self).__init__(name=name, **kwargs)
+        super().__init__(name=name, **kwargs)
         self.environment = OrderedCollection(dtype=Environment)
         self.movers = OrderedCollection(dtype=Mover)
         self.weatherers = OrderedCollection(dtype=Weatherer)
@@ -568,6 +573,12 @@ class Model(GnomeId):
         return any([w.on for w in self.weatherers])
 
     @property
+    def has_response_options(self):
+        for w in self.weatherers:
+            if isinstance(w, response_weatherers):
+                return True
+
+    @property
     def start_time(self):
         '''
         Start time of the simulation
@@ -766,7 +777,7 @@ class Model(GnomeId):
         #Begin by attaching references to self. Model doesn't need any special
         #behavior, so just call super. If special behavior is necessary beyond
         #simply going for the first-in-line, it is defined here.
-        super(Model, self)._attach_default_refs(ref_dict)
+        super()._attach_default_refs(ref_dict)
 
         # gathering references IS OPTIONAL. If you are expecting relevant refs
         # to have already been collected by a parent, this may be skipped.
@@ -932,7 +943,8 @@ class Model(GnomeId):
                                             spills=self.spills,
                                             model_time_step=self.time_step,
                                             map=self.map,
-                                            model_name=self.name)
+                                            model_name=self.name,
+                                            timezone_offset=self.timezone_offset)
         self.logger.debug("{0._pid} setup_model_run complete for: "
                           "{0.name}".format(self))
 
@@ -1155,7 +1167,6 @@ class Model(GnomeId):
     def step(self):
         '''
         Steps the model forward in time (or backward if run_backwards = True).
-
         '''
         isValid = True
         for sc in self.spills.items():
@@ -1185,7 +1196,6 @@ class Model(GnomeId):
 
             # step 0 output
             output_info = self.output_step(isValid)
-
             return output_info
 
         elif self.current_time_step >= self._num_time_steps - 1:
@@ -1249,15 +1259,23 @@ class Model(GnomeId):
             # over weatherers collection - in future, maybe movers can also do
             # this
             if num_released > 0:
+                # Mark any that are already on land as such
+                #    mostly for the grid spill
+                # for sc in self.spills.items():
+                on_land = self.map.on_land_points(sc['positions'][-num_released:])
+                sc['status_codes'][-num_released:][on_land] = oil_status.on_land
+
                 for item in self.weatherers:
                     if item.on:
                         item.initialize_data(sc, num_released)
+
 
             aggregated_data.aggregate(sc, num_released)
 
             self.logger.debug("{1._pid} released {0} new elements for step:"
                               " {1.current_time_step} for {1.name}".
                               format(num_released, self))
+
         return num_released
 
     def compile_env(self):
@@ -1385,7 +1403,7 @@ class Model(GnomeId):
         self.rewind()
 
     def __eq__(self, other):
-        check = super(Model, self).__eq__(other)
+        check = super().__eq__(other)
         if check:
             # also check the data in ordered collections
             if not isinstance(self.spills, other.spills.__class__):
@@ -1461,7 +1479,7 @@ class Model(GnomeId):
         save the data in the SpillContainer's if it is a mid-run save.
 
         '''
-        json_, saveloc, refs = super(Model, self).save(saveloc=saveloc,
+        json_, saveloc, refs = super().save(saveloc=saveloc,
                                                        refs=refs,
                                                        overwrite=overwrite)
 
@@ -1532,7 +1550,7 @@ class Model(GnomeId):
             # it's not a path, could be an open zip file, or ...
             pass
 
-        new_model = super(Model, cls).load(saveloc=saveloc,
+        new_model = super().load(saveloc=saveloc,
                                            filename=filename,
                                            refs=refs)
         # Since the model may have saved mid-run, need to try and load
@@ -1765,6 +1783,12 @@ class Model(GnomeId):
             # self.logger.error(msg)
             msgs.append('warning: ' + self.__class__.__name__ + ': ' + msg)
             # isValid = False
+
+        if num_spills_on > 0 and not isWeatherable and self.has_response_options:
+            msg = ('Substance is not an oil. Response options will not be active.')
+            self.logger.warning(msg)
+            msgs.append('warning: ' + self.__class__.__name__ + ': ' + msg)
+            warnings.warn('warning: ' + msg)
 
         # check if movers and map overlap
         # this is mostly to catch different coordinate systems:

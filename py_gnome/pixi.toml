@@ -1,0 +1,155 @@
+# pixi.toml file for developing pygnome
+[workspace]
+authors = ["Chris Barker <Chris.Barker@noaa.gov>",
+           "NOAA GNOME team <orr.gnome@noaa.gov>"]
+channels = ["conda-forge"]
+# channels = ["https://prefix.dev/conda-forge"]
+name = "PyGnome"
+platforms = ["linux-64", "osx-arm64", "osx-64", "win-64"]
+
+
+[dependencies]
+python = ">=3.12,<3.14"
+
+python-slugify = "*"
+cfgrib = "*"
+colander = "<2"
+cornice = ">=3.4"
+docutils = "*"
+fiona = "*"
+geojson = "*"
+geopandas = "*"
+# gitpython = "*"
+gsw = "*"
+htmlmin = "*"
+jsmin = "*"
+mapbox_earcut = ">=2.0,<3"
+netCDF4 = "*"
+numpy = ">=2.5,<3"  #  works with numpy 1 and 2
+pandas = "*"
+paste = "*"
+pastedeploy = ">=2.0"
+progressbar = "*"
+psutil = "*"
+pyogrio = "*"
+pyproj = "*"
+python-dateutil = "*"
+regex = "*"
+scipy = "*"
+shapely = ">=2.1.2"
+trimesh = "*"
+ujson = "*"
+
+# NOAA maintained packages
+gridded = ">=0.8.2,<0.9"
+pynucos = ">=3.4.1"
+cell_tree2d = ">=0.3.0"
+py_gd = ">=2.3.3"
+adios_db= ">=1.2.5"
+
+[feature.build.dependencies]
+cython  = ">=3"
+pip = "*"
+python-build = "*"
+cmake = "*"
+ninja = "*"
+scikit-build-core = ">=0.9.9"
+# rattler-build = "*"
+setuptools-scm = ">=8"
+# merging docs with build, the docs need a built install
+# [feature.docs.dependencies]
+sphinx = "*"
+sphinx_rtd_theme = "*"
+nbsphinx = "*"
+sphinx-autoapi = "*"
+sphinxcontrib-jquery = "*"
+
+
+[feature.dev.dependencies]
+ipython = "*"
+ipdb = "*"
+matplotlib = "*"
+ruff = "*"
+# for grid plotting code
+pyside6 = "*"
+cartopy = "*"
+
+
+[feature.test.dependencies]
+pytest = "*"
+pytest-cov = "*"
+pytest-timeout = "*"
+testfixtures = "*"
+
+[feature.gridded-dev.dependencies]
+# needed for gridded
+cell_tree2d = ">=0.3"
+cftime = "*"
+# needed to build gridded
+pip = "*"
+python-build = "*"
+hatch = ">=1.16.5"
+hatch-vcs = "*"
+# needed for gridded tests
+pooch = ">=1.9.0,<2"
+
+# you can only overide a conda dep with a conda dep :-(
+# [feature.dev.override]
+# numpy = ">=2.0.0" # Forces numpy to 2.0+ when 'dev' is active
+
+# [feature.gridded-dev.pypi-dependencies]
+# this only works if everyone use the same path
+# On Chris' machine:
+# gridded = { path = "../../../ERD-PythonPackages/gridded", editable = true }
+
+
+# [feature.examples.dependencies]
+# matplotlib = "*"
+# xarray = "*"
+# jupyter = "*"
+# ipython = "*"
+
+
+[feature.py312.dependencies]
+python = "~=3.12.0"
+
+[feature.py313.dependencies]
+python = "~=3.13.0"
+
+
+[environments]
+default = { features = ["py312", "dev", "test", "build"], solve-group = "default" }
+# using the oldest supported version for development
+dev312 = ["py312", "dev", "test", "build"]
+dev313 = ["py313", "dev", "test", "build"]
+dev-gridded = ["gridded-dev", "py313", "dev", "test", "build"]
+build312 = ["py312", "build"]
+build313 = ["py313", "build"]
+test312 = [ "py312", "test", "build" ]
+test313 = [ "py313", "test", "build" ]
+# docs = { features = ["py312", "docs"], solve-group = "default" }
+
+[tasks]
+install_edit = { cmd = "pip install --no-deps --no-build-isolation -e ."}
+
+bump_version = { cmd = "python -m setuptools_scm --force-write-version-files"}
+
+# ideally, there would be no default for build_wheel -- but pixi doesn't have a way to do that.
+build_wheel = {cmd = "python -m build --skip-dependency-check --no-isolation ./", default-environment = "build312"}
+
+install_wheel = { cmd = "pip install --root-user-action=ignore --force-reinstall --no-index --find-links=./dist/  gnome"}
+
+test = { cmd = "pytest --runslow tests/unit_tests/", depends-on = ["install_wheel"]}
+
+test_wheel = { cmd = "pytest --runslow tests/unit_tests/", depends-on = ["install_wheel"]}
+
+lint = { cmd = "ruff check gnome", default-environment = "dev312"}
+
+build_docs = { cmd = "cd documentation/ && make html", depends-on = ["install_wheel"], default-environment = "build312" }
+
+run_testing_scripts = {cmd = "python run_all.py", cwd = "scripts/testing_scripts", depends-on = ["install_wheel"]}
+
+run_example_scripts = {cmd = "python run_all.py", cwd = "scripts/example_scripts", depends-on = ["install_wheel"]}
+
+run_input_file_examples = {cmd = "python run_all.py", cwd = "scripts/input_file_examples", depends-on = ["install_wheel"]}
+

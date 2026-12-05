@@ -26,7 +26,6 @@ import warnings
 
 import py_gd
 import numpy as np
-from gnome.persist import SchemaNode, String, Float, Boolean, drop
 
 from geojson import FeatureCollection, Feature, MultiPolygon
 
@@ -56,7 +55,7 @@ from gnome.utilities.appearance import AppearanceSchema
 from gnome.cy_gnome.cy_land_check import check_land_layers, move_particles
 
 from gnome.persist import (base_schema, SchemaNode, String, Float, Int,
-                           Boolean, drop)
+                           FilenameSchema, drop)
 
 
 class GnomeMapSchema(base_schema.ObjTypeSchema):
@@ -82,8 +81,9 @@ class RasterMapSchema(GnomeMapSchema):
 
 
 class MapFromBNASchema(RasterMapSchema):
-    filename = SchemaNode(
-        String(), isdatafile=True, test_equal=False)
+    filename = FilenameSchema(
+        isdatafile=True, test_equal=False, update=False
+    )
     refloat_halflife = SchemaNode(Float())
     raster_size = SchemaNode(Float())
     shift_lons = SchemaNode(Int(), missing=drop)
@@ -91,8 +91,8 @@ class MapFromBNASchema(RasterMapSchema):
 
 
 class MapFromUGridSchema(RasterMapSchema):
-    filename = SchemaNode(
-        String(), read_only=True, isdatafile=True, test_equal=False
+    filename = FilenameSchema(
+        isdatafile=True, read_only=True, test_equal=False, update=False
     )
     refloat_halflife = SchemaNode(Float())
 
@@ -121,6 +121,10 @@ class GnomeMap(GnomeId):
         :param map_bounds: The polygon bounding the map.
                            If any elements are outside the map bounds,
                            they are removed from the simulation.
+                           if ``None`` or ``"global"`` -- set to the whole world.
+
+        :type map_bounds: sequence of 2-tuples describing a polygon:
+                          ``[(lon, lat), (lon, lat), (lon, lat), ...]``
 
         :param spillable_area: The `PolygonSet` bounding the spillable_area.
         :type spillable_area: Either a `PolygonSet` object or a list of lists
@@ -138,16 +142,9 @@ class GnomeMap(GnomeId):
             An NX2 array of points that describe a polygon
             if no map bounds is provided -- the whole world is valid
         """
-        super(GnomeMap, self).__init__(**kwargs)
-        if map_bounds is not None:
-            self.map_bounds = np.asarray(map_bounds,
-                                         dtype=np.float64).reshape(-1, 2)
-        else:
-            # using -360 to 360 to allow stuff to cross the dateline..
-            self.map_bounds = np.array(((-360, -90), (-360, 90),
-                                        (360, 90), (360, -90)),
-                                       dtype=np.float64)
+        super().__init__(**kwargs)
 
+        self.map_bounds = map_bounds
         self.spillable_area = spillable_area
         self.land_polys = land_polys
 
@@ -173,32 +170,6 @@ class GnomeMap(GnomeId):
         return polys
 
 
-    # def _polygon_set_from_points(self, poly):
-    #     # hmm -- this doesn't seem to be used at all
-    #     # fixme: is this not in the geometry module??
-    #     #.       but maybe should get rid of the PolygonSet object anyway
-    #     '''
-    #     create PolygonSet() object from list of polygons which in turn is a
-    #     list of points
-    #     :returns: PolygonSet() object
-    #     '''
-    #     x = PolygonSet()
-    #     for p in poly:
-    #         x.append(p)
-    #     return x
-
-    # does not seem to be used anywhere
-    # def _attr_array_to_dict(self, np_array):
-    #     '''
-    #     convert np_array to list of tuples, used for map_bounds,
-    #     spillable_area
-
-    #     Fixme: why is this needed? numpy arrays are already a
-    #            sequence of sequences.
-    #            And why is this called _to_dict ???
-    #     '''
-    #     return list(map(tuple, np_array.tolist()))
-
     def _attr_from_list_to_array(self, l_):
         '''
         dict returned as list of tuples to be converted to numpy array.
@@ -211,17 +182,26 @@ class GnomeMap(GnomeId):
         """
         Bounds of the map -- an NX2 array of float describing a polygon.
 
-        [(lon, lat), (lon, lat), ...]
+        ``[(lon, lat), (lon, lat), ...]``
+
+        ``None`` or "global" will set it to the whole world.
         """
         return self._map_bounds
 
     @map_bounds.setter
     def map_bounds(self, mb):
-        if mb is None:
-            mb = np.array(((-360, -90), (-360, 90),
-                           (360, 90), (360, -90)),
-                          dtype=np.float64)
-        self._map_bounds = np.array(mb)
+        try:
+            bounds = np.array(mb, dtype=np.float64)
+            #bounds.shape = (-1, 2)	# deprecated
+            bounds = bounds.reshape(-1, 2)
+        except ValueError as exp:
+            if mb is None or mb == 'global':
+                bounds = np.array(((-360, -90), (-360, 90),
+                                  (360, 90), (360, -90)),
+                              dtype=np.float64)
+            else:
+                raise ValueError(f"{mb} is not a valid value for map_bounds") from exp
+        self._map_bounds = bounds
 
     def get_map_bounding_box(self):
         """
@@ -321,6 +301,8 @@ class GnomeMap(GnomeId):
 
     def on_land(self, coord):
         """
+        check whether a point in on land.
+
         :param coord: location for test.
         :type coord: 3-tuple of floats: (long, lat, depth)
 
@@ -328,6 +310,21 @@ class GnomeMap(GnomeId):
          - Always returns False-- no land in this implementation
         """
         return False
+
+
+    def on_land_points(self, coords):
+        """
+        check whether multiple points are on land
+
+        :param coords: locations to check
+        :type coord: (Nx3) or (Nx3) numpy array of floats, or compatible
+                     ``[(lon, lat, depth), (lon, lat, depth)]``
+
+        :return: Array of bool all true in this implimentation -- no land
+        """
+
+        return np.zeros((len(coords),), dtype=np.bool)
+
 
     def in_water(self, coords):
         """
@@ -475,6 +472,8 @@ class ParamMap(GnomeMap):
                         from the center.
         """
         warnings.warn("ParamMap is deprecated. Code is no longer being updated", DeprecationWarning)
+        # Fixme: we should use Python keyword arguments, rather than
+        #        fudging it by hand with kwargs.pop
         refloat_halflife = kwargs.pop('refloat_halflife', 1)
         self._refloat_halflife = refloat_halflife * 3600
         self.build(center, distance, bearing, units)
@@ -526,19 +525,22 @@ class ParamMap(GnomeMap):
 
     def _check_units(self, units):
         """
-        Checks the user provided units are in list of valid volume
-        or mass units
+        Checks the user provided units are in list of valid distance units
         """
         if units in self._valid_dist_units:
             return True
         else:
             ex = uc.InvalidUnitError((units, 'Length'))
             self.logger.exception(ex, exc_info=True)
-
             # this should be raised since run will fail otherwise
             raise ex
 
     def get_map_bounds(self):
+        # Fixme: why only here?? Is this used anywhere else?
+        """
+        Return the bounds of the map as a (lower_left, upper_right) bounding box.
+        """
+        # this works for this case, 'cause the bounds are known to be simple.
         return (self.map_bounds[0], self.map_bounds[2])
 
     def get_land_polygon(self):
@@ -683,9 +685,6 @@ class ParamMap(GnomeMap):
             rnd = np.random.uniform(0, 1, len(r_idx))
 
             # subset of indices that will refloat
-            # maybe we should rename refloat_probability since
-            # rnd <= refloat_probability to
-            # refloat, maybe call it stay_on_land_probability
             r_idx = r_idx[np.where(rnd <= refloat_probability)[0]]
         elif self._refloat_halflife < 0.0:
             # fake for nothing gets refloated.
@@ -712,7 +711,7 @@ class ParamMap(GnomeMap):
         else:
             # for the case when instantiating a param map using new_from_dict,
             # since new_from_dict will call update_from_dict
-            super(ParamMap, self).update_from_dict(data)
+            super().update_from_dict(data)
 
     def to_geojson(self):
         shoreline_geo = [p.points.tolist() for p in self.land_polys]
@@ -775,7 +774,7 @@ class RasterMap(GnomeMap):
         :param refloat_halflife: The halflife for refloating off land
                                  -- assumed to be the same for all land.
                                  0.0 means all refloat every time step
-                                 < 0.0 means never re-float.
+                                 < 0.0 or Inf means never re-float.
         :type refloat_halflife: float. Units are hours
 
         :param map_bounds: The polygon bounding the map -- could be larger
@@ -790,7 +789,7 @@ class RasterMap(GnomeMap):
 
         :type id: string
         """
-        super(RasterMap, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._refloat_halflife = refloat_halflife * self.seconds_in_hour
 
         if raster is None:
@@ -843,8 +842,6 @@ class RasterMap(GnomeMap):
             self.layers.append(genned_layer)
 
         self.layers.append(self.raster)
-        # self.layers = np.array(self.layers)
-        # print("the layers array:", self.layers)
 
     @property
     def ratios(self):
@@ -918,6 +915,17 @@ class RasterMap(GnomeMap):
                 coord[0] >= shape[0] or
                 coord[1] >= shape[1])
 
+    def _off_raster_array(self, coords):
+        """
+        are these pixel coordinates on the raster?
+        """
+        shape = self.raster.shape
+        return ((coords[:,0] < 0)
+                | (coords[:,1] < 0)
+                | (coords[:,0] >= shape[0])
+                | (coords[:,1] >= shape[1])
+                )
+
     def _on_land_pixel(self, coord):
         """
         returns 1 if the point is on land, 0 otherwise
@@ -935,37 +943,57 @@ class RasterMap(GnomeMap):
         else:
             return self.raster[coord[0], coord[1]] & self.land_flag
 
+    def _on_land_pixel_array(self, coords):
+        """
+        determines which elements are on land, in pixel coords
+
+        :param coords:  pixel coords matching the raster
+        :type coords:  Nx2 numpy int array
+
+        returns: a (N,) array of bools - true for points that are on land
+        """
+
+        on_raster = ~self._off_raster_array(coords)
+        coords_on_raster = coords[on_raster]
+
+        on_land = self.raster[coords_on_raster[:,0], coords_on_raster[:,1]] == self.land_flag
+
+        result = np.zeros((len(coords),), dtype=np.bool)
+        result[on_raster] = on_land
+
+        return result
+
+
     def on_land(self, coord):
         """
         :param coord: (long, lat, depth) location -- depth is ignored here.
         :type coord: 3-tuple of floats -- (long, lat, depth)
 
         :return:
-         - 1 if point on land
-         - 0 if not on land
+         - True if point on land
+         - False if not on land
 
         .. note:: to_pixel() converts to array of points...
         """
         return self._on_land_pixel(self.projection.to_pixel(coord,
                                                             asint=True)[0])
-    # does not appear to be used anymore
-    # def _on_land_pixel_array(self, coords):
-    #     """
-    #     determines which LEs are on land
+    def on_land_points(self, coords):
+        """
+        check whether multiple points are on land
 
-    #     :param coords:  pixel coords matching the raster
-    #     :type coords:  Nx2 numpy int array
+        :param coords: locations to check
+        :type coord: (Nx3) or (Nx3) numpy array of floats, or compatible
+                     ``[(lon, lat, depth), (lon, lat, depth)]``
 
-    #     returns: a (N,) array of bools - true for particles that are on land
-    #     """
-    #     mask = list(map(point_in_poly, [self.map_bounds] * len(coords), coords))
-    #     racpy = np.copy(coords)[mask]
-    #     mskgph = self.raster[racpy[:, 0], racpy[:, 1]]
+        :return: Array of bool: True for on land, False for not on land
+        """
+        pixel_coords = self.projection.to_pixel(coords, asint=True)
 
-    #     chrmgph = np.array([0] * len(coords))
-    #     chrmgph[np.array(mask)] = mskgph
+        result = self._on_land_pixel_array(pixel_coords)
 
-    #     return chrmgph
+        return result
+
+
 
     def _in_water_pixel(self, coord):
         # if  off the raster, so must be in water,
@@ -976,6 +1004,8 @@ class RasterMap(GnomeMap):
             return not self.raster[coord[0], coord[1]] & self.land_flag
 
     def in_water(self, coord):
+        # fixme -- why is this independent of on_land???
+        # and it doesn't appear to be used anywhere anyway.
         """
         checks if it's on the map, first.
             (depth is ignored in this version)
@@ -1125,7 +1155,7 @@ class RasterMap(GnomeMap):
         """
         if self.on_map(coord):
             if not self.on_land(coord):
-                return (super(RasterMap, self).allowable_spill_position(coord))
+                return (super().allowable_spill_position(coord))
             else:
                 return False
         else:
@@ -1171,6 +1201,7 @@ class MapFromBNA(RasterMap):
                  filename,
                  raster_size=4096 * 4096,
                  map_bounds=None,
+                 refloat_halflife=1,
                  spillable_area=None,
                  land_polys=None,
                  shift_lons=0,
@@ -1197,10 +1228,19 @@ class MapFromBNA(RasterMap):
                            Accepted values:
                            0: do nothing. 180: shift to -180--180. 360: shift to 0--360
 
-        :param refloat_halflife: the half-life (in hours) for the re-floating.
+        :param refloat_halflife=1: The halflife for refloating off land
+                                 -- assumed to be the same for all land.
+                                 0.0 means all refloat every time step
+                                 < 0.0 or Inf means never re-float.
+        :type refloat_halflife: float. Units are hours
 
-        :param map_bounds: The polygon bounding the map -- could be larger or
-                           smaller than the land raster
+        :param map_bounds: The polygon bounding the map. If any elements are
+                           outside the map bounds, they are removed from the simulation.
+                           If set to ``None`` or ``"global"`` -- set to the whole world.
+
+        :type map_bounds: sequence of 2-tuples describing a polygon:
+                          ``[(lon, lat), (lon, lat), (lon, lat), ...]``
+
 
         :param spillable_area: The polygon bounding the spillable_area
 

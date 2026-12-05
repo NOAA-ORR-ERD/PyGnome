@@ -82,7 +82,7 @@ class IceImageOutput(Outputter):
                                  scale=(0.0, 1.0),
                                  num_colors=64)
 
-        super(IceImageOutput, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
         if (isinstance(ice_movers, Iterable)
             and not isinstance(ice_movers, str)):
@@ -182,7 +182,7 @@ class IceImageOutput(Outputter):
         """
         # I don't think we need this for this outputter:
         #   - it does stuff with cache initialization
-        super(IceImageOutput, self).write_output(step_num, islast_step)
+        super().write_output(step_num, islast_step)
 
         if (self.on is False or
                 not self._write_step or

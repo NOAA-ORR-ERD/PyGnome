@@ -2,11 +2,8 @@
 Test all operations for cats mover work
 '''
 
-
-
-
-
 import os
+from pathlib import Path
 
 import pytest
 from pytest import raises
@@ -20,18 +17,26 @@ from ..conftest import testdata
 
 shio_file = testdata['timeseries']['tide_shio']
 ossm_file = testdata['timeseries']['tide_ossm']
+#ossm_new_hdr_file = testdata['timeseries']['tide_ossm_new_hdr']
+ossm_new_hdr_file = Path(__file__).parent / "sample_data" / "shio_ossm_new_hdr.txt"
 
 
 def test_shio_data_limits():
     """
     make sure we can get the SHIO year data limits
+
+    This is determined by the yeardata in the gnome/data/yeardata folder
+
+    6/3/2026 : added the yeardata through 2045
     """
-    assert SHIO_YEARDATA_LIMITS == (1980, 2025)
+    print(SHIO_YEARDATA_LIMITS)
+
+    assert SHIO_YEARDATA_LIMITS == (1980, 2045)
 
 
 def test_exceptions():
     """
-        Test correct exceptions are raised
+    Test correct exceptions are raised
     """
     bad_file = 'CLISShio.txtX'
     bad_yeardata_path = os.path.join('Data', 'yeardata')
@@ -43,7 +48,7 @@ def test_exceptions():
         Tide(shio_file, yeardata=bad_yeardata_path)
 
 
-@pytest.mark.parametrize('filename', [shio_file, ossm_file])
+@pytest.mark.parametrize('filename', [shio_file, ossm_file, ossm_new_hdr_file])
 def test_file(filename):
     """
     (WIP) simply tests that the file loads correctly
@@ -53,7 +58,7 @@ def test_file(filename):
 
 
 @pytest.mark.parametrize('filename',
-                         [shio_file, ossm_file])
+                         [shio_file, ossm_file, ossm_new_hdr_file])
 def test_serialize_deserialize(filename):
     '''
         create - it creates new object after serializing original object

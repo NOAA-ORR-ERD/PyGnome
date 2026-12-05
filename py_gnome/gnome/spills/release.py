@@ -1,6 +1,6 @@
 '''
 release objects that define how elements are released. A Spill() objects
-is composed of a release object and an ElementType
+is composed of a release object and a substance
 '''
 
 import copy
@@ -29,7 +29,8 @@ import gnome.utilities.geometry.geo_routines as geo_routines
 from colander import (String, SchemaNode, SequenceSchema, drop, Int, Float,
                       Boolean)
 
-from gnome.persist.base_schema import ObjTypeSchema, WorldPoint, FeatureCollectionSchema
+from gnome.persist.base_schema import (ObjTypeSchema, WorldPoint, FeatureCollectionSchema,
+                                       LongLatBounds, IntPair)
 from gnome.persist.extend_colander import LocalDateTime, FilenameSchema
 
 from gnome.basic_types import world_point_type
@@ -49,11 +50,43 @@ from gnome.constants import gravity
 from gnome.ops import default_constants
 
 from gnome.utilities.time_utils import TZOffset, TZOffsetSchema
-#from gnome.exceptions import ReferencedObjectNotSet
 from .initializers import (InitRiseVelFromDropletSizeFromDist,
                            InitRiseVelFromDist)
 
 SPREADING_CUMULATIVE_TIME_SCALE = timedelta(hours=12.)
+
+# class BaseRelease
+#     """
+#     Start of a base classs that defines what a release must support
+#     """
+#     # properties
+#     all_array_types
+#     release.release_time
+#     release.end_release_time
+#     release.release_duration
+#     num_elements
+#     centroid
+#     release_mass
+
+#     # methods
+#     def rewind(self):
+#         raise NotImplimentedError
+
+#     def num_elements_after_time(end_time):
+#         raise NotImplimentedError
+
+#     def initialize_elements(self, to_rel, sc, start_time, end_time):
+#         raise NotImplimentedError
+
+#     def release.initialize_elements_post_substance(self):
+#         raise NotImplimentedError
+
+#     def _attach_default_refs(self, ref_dict):
+#         raise NotImplimentedError
+
+#     def prepare_for_model_run(self, timestep):
+#         raise NotImplimentedError
+
 
 class StartPositions(SequenceSchema):
     start_position = WorldPoint()
@@ -106,7 +139,7 @@ class Release(GnomeId):
                  num_per_timestep=None,
                  end_release_time=None,
                  custom_positions=None,
-                 release_mass=0,
+                 release_mass=1,
                  retain_initial_positions=False,
                  timezone_offset=TZOffset(),
                  **kwargs):
@@ -136,7 +169,7 @@ class Release(GnomeId):
             the end release time. If None, then release is instantaneous
         :type end_release_time: datetime.datetime
 
-        :param release_mass=0: optional. This is the mass released in kilograms.
+        :param release_mass=1: optional. This is the mass released in kilograms.
         :type release_mass: integer
 
         :param retain_initial_positions: Optional. If True, each LE will retain
@@ -162,7 +195,7 @@ class Release(GnomeId):
         self.custom_positions = custom_positions
         self.retain_initial_positions = retain_initial_positions
         self.rewind()
-        super(Release, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._timezone_offset=timezone_offset
         self.array_types.update({'positions': gat('positions'),
                                  'mass': gat('mass'),
@@ -178,14 +211,14 @@ class Release(GnomeId):
 
         self._previously_released = 0.0
         self.cumulative_time_scale = SPREADING_CUMULATIVE_TIME_SCALE
-        
+
     @property
     def timezone_offset(self):
         return self._get_timezone_offset()
-    
+
     def _get_timezone_offset(self):
         return self._timezone_offset
-    
+
     @timezone_offset.setter
     def timezone_offset(self, value):
         #Due to the possibility of multiple time objects, we need to check for and set the offset
@@ -194,7 +227,7 @@ class Release(GnomeId):
             self._set_timezone_offset(value)
         else:
             raise ValueError("timezone_offset must be set with a TZOffset object or None")
-    
+
     def _set_timezone_offset(self, tzo):
         if tzo is None:
             tzo = TZOffset(offset=None, title="No Timezone Specified")
@@ -206,7 +239,7 @@ class Release(GnomeId):
                 self.release_time = self.release_time + off
                 self.end_release_time = self.end_release_time + off
         self._timezone_offset = tzo
-        
+
     def __repr__(self):
         return ('{0.__class__.__module__}.{0.__class__.__name__}('
                 'release_time={0.release_time!r}, '
@@ -233,7 +266,7 @@ class Release(GnomeId):
     @release_mass.setter
     def release_mass(self, val):
         if val is None or val < 0:
-            val = 0
+            val = 1
         self._release_mass = val
 
     @property
@@ -313,7 +346,7 @@ class Release(GnomeId):
 
         self._end_release_time = val
 
-    def LE_timestep_ratio(self, ts):
+    def element_timestep_ratio(self, ts):
         '''
         Returns the ratio
         '''
@@ -322,15 +355,16 @@ class Release(GnomeId):
         return 1.0 * self.num_elements / self.get_num_release_time_steps(ts)
 
     def maximum_mass_error(self, ts):
+        #fixme -- needed???
         '''
         This function returns the maximum error in mass present in the model at
         any given time. In theory, this should be the mass of 1 LE
         '''
-        pass
+        raise NotImplementedError
 
     def get_num_release_time_steps(self, ts):
         '''
-        calculates how many time steps it takes to complete the release duration
+        Calculates how many time steps it takes to complete the release duration
         '''
         rts = int(ceil(self.release_duration / ts))
         if rts == 0:
@@ -356,26 +390,29 @@ class Release(GnomeId):
             t = Time(data=[self.release_time + timedelta(seconds=ts * step)
                       for step in range(0, num_ts + 1)])
             t.data[-1] = self.end_release_time
-        
+
         if self.release_duration == 0:
-            self._release_ts = TimeseriesData(name=self.name+'_release_ts',
+            self._release_ts = TimeseriesData(name=self.name + '_release_ts',
                                               time=t,
                                               data=np.full(t.data.shape, max_release).astype(int))
         else:
-            self._release_ts = TimeseriesData(name=self.name+'_release_ts',
+            self._release_ts = TimeseriesData(name=self.name + '_release_ts',
                                               time=t,
                                               data=np.linspace(0, max_release, num_ts + 1).astype(int))
 
-    def num_elements_after_time(self, current_time):
+    def num_elements_after_time(self, current_time, time_delta):
         '''
         Returns the number of elements expected to exist at current_time.
         Returns 0 if prepare_for_model_run has not been called.
         :param current_time: time of release
         :type current_time: datetime
+        :param time_delta: end_time - start_time
+        :type time_delta: timedelta
         '''
         if not self._prepared:
             return 0
-        if current_time < self.release_time:
+        if ((current_time < self.release_time and time_delta.total_seconds() >= 0)
+                or (current_time > self.release_time and time_delta.total_seconds() <= 0)):
             return 0
         return int(math.ceil(self._release_ts.at(None, current_time, extrapolate=True)))
 
@@ -388,7 +425,7 @@ class Release(GnomeId):
         if ts < 1 and (self.end_release_time != self.release_time):
             raise ValueError('Backwards run is not valid for continuous releases.  \
                 Use an instantaneous release or run forwards.')
-        if self.LE_timestep_ratio(ts) < 1:
+        if self.element_timestep_ratio(ts) < 1:
             raise ValueError('Not enough LEs: Number of LEs must at least \
                 be equal to the number of timesteps in the release')
 
@@ -400,12 +437,14 @@ class Release(GnomeId):
             max_release = self.num_elements
 
         self.generate_release_timeseries(num_ts, max_release, ts)
-        self._mass_per_le = self.release_mass*1.0 / max_release
+        self._mass_per_le = self.release_mass * 1.0 / max_release
 
-        if self.__class__ is Release:
+        # Fixme: Why is this here at all??
+        # What else would it be?? and why not call it regardless?
+        if isinstance(self, Release):
             self._prepared = True
 
-    def initialize_LEs(self, to_rel, sc, start_time, end_time): # change data to soill container (sc) 10/24/2022
+    def initialize_elements(self, to_rel, sc, start_time, end_time):
         """
         set positions for new elements added by the SpillContainer
 
@@ -434,7 +473,7 @@ class Release(GnomeId):
         if self.retain_initial_positions:
             sc['init_positions'][sl] = pos
 
-    def initialize_LEs_post_substance(self, to_rel, sc, start_time, end_time, environment):
+    def initialize_elements_post_substance(self, to_rel, sc, start_time, end_time, environment):
 
         # compute initial spreading area based on Fay
         sl = slice(-to_rel, None, 1)
@@ -442,9 +481,9 @@ class Release(GnomeId):
         if sc.substance.is_weatherable:
            if environment['water'] is not None:
               water = environment['water']
+              # temp_k=water.get('temperature')
            else:
               water = Water(default_constants.default_water_temperature)
-              #raise ReferencedObjectNotSet("water object not found in environment collection")
 
            spread = FayGravityViscous(water=water)
            spread.prepare_for_model_run(sc)
@@ -494,7 +533,7 @@ class PointLineRelease(Release):
                  num_per_timestep=None,
                  end_release_time=None,
                  end_position=None,
-                 release_mass=0,
+                 release_mass=1,
                  **kwargs):
         """
         Required Arguments:
@@ -526,11 +565,11 @@ class PointLineRelease(Release):
             If None, then release from a point source
         :type end_position: 3-tuple of floats (long, lat, z)
 
-        :param release_mass=0: optional. This is the mass released in kilograms.
+        :param release_mass=1: optional. This is the mass released in kilograms.
         :type release_mass: integer
         """
 
-        super(PointLineRelease, self).__init__(release_time=release_time,
+        super().__init__(release_time=release_time,
                                                end_release_time=end_release_time,
                                                num_elements=num_elements,
                                                release_mass = release_mass,
@@ -614,7 +653,7 @@ class PointLineRelease(Release):
         _pos_ts describes the spill position at time T
         All use TimeseriesData objects.
         '''
-        super(PointLineRelease, self).generate_release_timeseries(num_ts, max_release, ts)
+        super().generate_release_timeseries(num_ts, max_release, ts)
         t = self._release_ts.time
         lon_ts = TimeseriesData(name=self.name+'_lon_ts',
                                 time=t,
@@ -636,12 +675,12 @@ class PointLineRelease(Release):
         self._pos_ts = None
 
     def prepare_for_model_run(self, ts):
-        super(PointLineRelease, self).prepare_for_model_run(ts)
+        super().prepare_for_model_run(ts)
         self._prepared = True
 
-    def initialize_LEs(self, to_rel, sc, start_time, end_time):
+    def initialize_elements(self, to_rel, sc, start_time, end_time):
         '''
-        Initializes the mass and position for to_rel new LEs.
+        Initializes the mass and position for to_rel new elements.
         :param data: spill container with data arrays
         :param to_rel: number of elements to initialize
         :param start_time: initial time of release
@@ -650,7 +689,9 @@ class PointLineRelease(Release):
         # if time_step == 0:
         #     time_step = 1  # to deal with initializing position in instantaneous release case
         if self.release_duration == 0 and start_time != end_time: # special case for instantaneous spill with release after model start
-            if self.release_time <= end_time and self.release_time>=start_time:
+            time_delta = end_time - start_time
+            if ((self.release_time <= end_time and self.release_time>=start_time and time_delta.total_seconds() >= 0)
+                or (self.release_time >= end_time and self.release_time<=start_time and time_delta.total_seconds() <= 0)):
                  start_time = end_time = self.release_time
         if start_time == end_time:
             end_time += timedelta(seconds=1)
@@ -727,7 +768,7 @@ class PolygonRelease(Release):
         :param end_release_time=None: for a time varying release, the end release time. If None, then release is instantaneous
         :type end_release_time: datetime.datetime
 
-        :param release_mass=0: This is the mass released in kilograms.
+        :param release_mass=1: This is the mass released in kilograms.
         :type release_mass: integer
         """
         if filename is not None and features is not None:
@@ -759,7 +800,7 @@ class PolygonRelease(Release):
                 if 'feature_index' not in feature.properties:
                     feature.properties['feature_index'] = i
 
-        super(PolygonRelease, self).__init__(
+        super().__init__(
             **kwargs
         )
 
@@ -901,7 +942,7 @@ class PolygonRelease(Release):
         '''
         :param ts: timestep as integer seconds
         '''
-        super(PolygonRelease, self).prepare_for_model_run(ts)
+        super().prepare_for_model_run(ts)
         #first a sanity check. The release only makes sense if using wgs84 (lon, lat).
         #for example nesdis files come in pseudo-mercator coordinates.
 
@@ -917,7 +958,7 @@ class PolygonRelease(Release):
 
         self._prepared = True
 
-    def initialize_LEs(self, to_rel, data, start_time, end_time):
+    def initialize_elements(self, to_rel, data, start_time, end_time):
         """
         set positions for new elements added by the SpillContainer
 
@@ -972,37 +1013,191 @@ class PolygonRelease(Release):
     def new_from_dict(cls, dict_):
         if 'filename' in dict_ and 'features' in dict_:
             dict_.pop('filename')
-        return super(PolygonRelease, cls).new_from_dict(dict_)
+        return super().new_from_dict(dict_)
 
 # PolygonRelease = SpatialRelease
 
-def GridRelease(release_time, bounds, resolution):
-    """
-    Utility function that creates a release with a grid of elements.
+class GridReleaseSchema(BaseReleaseSchema):
+    # we should make these updateable, but the current
+    # code does not re-calculate the initial positions
+    release_time = SchemaNode(LocalDateTime())
+    release_mass = SchemaNode(Float())
+    centroid = WorldPoint(save=False, update=False, read_only=True)
+    timezone_offset = TZOffsetSchema()
 
-    Only 2-d for now
+    bounds = LongLatBounds(save=True, update=False)
+    resolution = IntPair(save=True, update=False)
 
-    :param bounds: bounding box of region you want the elements in:
 
-                   ::
+class GridRelease(Release):
 
-                     ((min_lon, min_lat),
-                      (max_lon, max_lat))
+    _schema = GridReleaseSchema
 
-    :type bounds: 2x2 numpy array or equivalent
+    def __init__(self, release_time, bounds, resolution, release_mass=1):
+        """
+        Release from a 2-D grid of points.
 
-    :param resolution: resolution of grid -- it will be a resolution X resolution grid
-    :type resolution: integer
-    """
-    lon = np.linspace(bounds[0][0], bounds[1][0], resolution)
-    lat = np.linspace(bounds[0][1], bounds[1][1], resolution)
-    lon, lat = np.meshgrid(lon, lat)
-    positions = np.c_[lon.flat, lat.flat, np.zeros((resolution * resolution),)]
+        :param release_time: time of release
 
-    return Release(release_time=release_time,
-                          custom_positions=positions,
-                          num_elements=len(positions),
-                          )
+        :param bounds: bounding box of region you want the elements in:
+                       ::
+                         ((min_lon, min_lat),
+                          (max_lon, max_lat))
+
+        :type bounds: 2x2 numpy array or equivalent
+
+        :param resolution: resolution of grid -- (num_lon, num_lat)
+                           if a single value, the resolution will be
+                           adjusted to get a square grid with that
+                           average resolution.
+
+        :type resolution: length-2 tuple of integers: `(longitude_res, latitude_res)`
+                          or single integer.
+
+        :param release_mass=1: optional. This is the mass released in kilograms.
+        :type release_mass: integer
+
+        """
+        self.bounds = np.array(bounds, dtype=np.float64)
+
+        try:
+            resolution = (int(resolution[0]), int(resolution[1]))
+        except TypeError:
+            resolution = self._compute_resolution(self.bounds, resolution)
+
+        self.resolution = resolution
+
+        # positions = self._compute_grid_points()
+
+        super().__init__(release_time=release_time,
+                         # custom_positions=positions,
+                         # num_elements=len(positions),
+                         release_mass=release_mass
+                         )
+    @property
+    def num_elements(self):
+        res = self.resolution
+        return res[0] * res[1]
+    @num_elements.setter
+    def num_elements(self, num):
+        """
+        Hack to allow this to use the Release init!
+        """
+        pass
+
+    def num_elements_after_time(self, current_time, time_delta):
+        '''
+        Returns the number of elements expected to exist at current_time.
+        Returns 0 if prepare_for_model_run has not been called.
+        :param current_time: time of release
+        :type current_time: datetime
+        :param time_delta: end_time - start_time
+        :type time_delta: timedelta
+        '''
+        if not self._prepared:
+            return 0
+        if ((current_time < self.release_time and time_delta.total_seconds() >= 0)
+                or (current_time > self.release_time and time_delta.total_seconds() <= 0)):
+            return 0
+        else:
+            return self.num_elements
+
+    def initialize_elements(self, to_rel, sc, start_time, end_time):
+        """
+        set positions for new elements added by the SpillContainer
+
+        .. note:: this releases all the elements at their initial positions at
+            the end_time
+        """
+        print("called initialize_elements")
+        print(to_rel, start_time, end_time)
+
+        positions = self._compute_grid_points()
+
+        num_locs = len(positions)
+
+        if to_rel < num_locs:
+            warnings.warn("{0} is releasing fewer LEs than number of start positions at time: {1}".format(self, end_time))
+
+        # c_p = np.asarray(positions)
+
+        # qt = to_rel // num_locs # number of times to tile self.start_positions
+        # rem = to_rel % num_locs # remaining LES to distribute randomly
+        # qt_pos = np.tile(c_p, (qt, 1))
+        # rem_pos = c_p[np.random.randint(0, len(c_p), rem)]
+        # pos = np.vstack((qt_pos, rem_pos))
+        # assert len(pos) == to_rel
+
+        sl = slice(-to_rel, None, 1)
+        sc['positions'][sl] = positions
+        sc['mass'][sl] = self._mass_per_le
+        sc['init_mass'][sl] = self._mass_per_le
+
+        if self.retain_initial_positions:
+            sc['init_positions'][sl] = pos
+
+
+
+    @staticmethod
+    def _compute_resolution(bounds, avg_res):
+        """
+        compute the resolution so that the grid
+        is relatively square in projected coordinates
+        """
+        center = bounds.mean(axis=0)
+        width, height = np.abs(bounds[1]-bounds[0])
+        width *= np.cos(math.radians(center[1]))
+
+        ry = math.sqrt(height / width) * avg_res
+        rx = round(avg_res**2 / ry)
+        ry = round(avg_res**2 / rx)
+
+        return (rx, ry)
+
+    def _compute_grid_points(self):
+        bounds = self.bounds
+        resolution = self.resolution
+        lon = np.linspace(bounds[0][0], bounds[1][0], resolution[0])
+        lat = np.linspace(bounds[0][1], bounds[1][1], resolution[1])
+        lon, lat = np.meshgrid(lon, lat)
+        positions = np.c_[lon.flat, lat.flat, np.zeros((resolution[0] * resolution[1]),)]
+
+        return positions
+
+    @property
+    def centroid(self):
+        cent = np.zeros((3,), dtype=np.float64)
+        cent[:2] = self.bounds.mean(axis=0)
+        return cent
+
+
+# def GridRelease(release_time, bounds, resolution):
+#     """
+#     Utility function that creates a release with a grid of elements.
+
+#     Only 2-d for now
+
+#     :param bounds: bounding box of region you want the elements in:
+
+#                    ::
+
+#                      ((min_lon, min_lat),
+#                       (max_lon, max_lat))
+
+#     :type bounds: 2x2 numpy array or equivalent
+
+#     :param resolution: resolution of grid -- it will be a resolution X resolution grid
+#     :type resolution: integer
+#     """
+#     lon = np.linspace(bounds[0][0], bounds[1][0], resolution)
+#     lat = np.linspace(bounds[0][1], bounds[1][1], resolution)
+#     lon, lat = np.meshgrid(lon, lat)
+#     positions = np.c_[lon.flat, lat.flat, np.zeros((resolution * resolution),)]
+
+#     return Release(release_time=release_time,
+#                    custom_positions=positions,
+#                    num_elements=len(positions),
+#                    )
 
 
 class NESDISReleaseSchema(PolygonReleaseSchema):
@@ -1035,7 +1230,7 @@ class NESDISRelease(PolygonRelease):
 
         :param feature: FeatureCollection representation of a NESDIS shapefile
         :type feature: geojson.FeatureCollection
-        
+
         :param timezone_offset:
         :type timezone_offset: gnome.environment.time.TZOffset defaults to UTC
 
@@ -1059,7 +1254,7 @@ class NESDISRelease(PolygonRelease):
         if features and 'release_time' not in kwargs:
             kwargs['release_time'] = datetime.fromisoformat(features[0].properties['release_time'])
 
-        super(NESDISRelease, self).__init__(
+        super().__init__(
             features=features,
             timezone_offset=timezone_offset,
             **kwargs
@@ -1078,8 +1273,8 @@ class NESDISRelease(PolygonRelease):
         fc = geo_routines.load_shapefile(filename)
         release_time = datetime.now() if release_time is None else release_time
         for i, feature in enumerate(fc.features):
-            im_date = feature.properties.get('DATE', None)
-            im_time = feature.properties.get('TIME', None)
+            im_date = feature.properties.get('DATE') or feature.properties.get('IMG_DATE') or None
+            im_time = feature.properties.get('TIME') or feature.properties.get('IMG_TIME') or None
             if im_date and im_time:
                 parsed_time = ''.join([d for d in im_time if d.isdigit()])
                 try:
@@ -1114,7 +1309,7 @@ class NESDISRelease(PolygonRelease):
             feat.properties['OILTYPE'] = o
 
     def to_dict(self, json_=None):
-        dct = super(NESDISRelease, self).to_dict(json_=json_)
+        dct = super().to_dict(json_=json_)
         if json_ == 'save':
             #stick the geojson in the file for now
             fc = geojson.FeatureCollection(self.polygons)
@@ -1178,7 +1373,7 @@ class ContinuousPolygonRelease(PolygonRelease):
         else:
             return (self.end_release_time - self.release_time).total_seconds()
 
-    def LE_timestep_ratio(self, ts):
+    def element_timestep_ratio(self, ts):
         '''
         Returns the ratio
         '''
@@ -1253,13 +1448,13 @@ class SubsurfaceRelease(PointLineRelease):
                  num_per_timestep=None,
                  end_release_time=None,
                  end_position=None,
-                 release_mass=0,
+                 release_mass=1,
                  **kwargs):
         """
         released as PointLinearRelease with additional features
         """
 
-        super(SubsurfaceRelease, self).__init__(release_time=release_time,
+        super().__init__(release_time=release_time,
                                                end_release_time=end_release_time,
                                                num_elements=num_elements,
                                                release_mass = release_mass,
@@ -1280,10 +1475,10 @@ class SubsurfaceRelease(PointLineRelease):
 
         self.array_types.update(self._init_rise_vel.array_types)
 
-    def initialize_LEs_post_substance(self, to_rel, sc, start_time, end_time, environment):
+    def initialize_elements_post_substance(self, to_rel, sc, start_time, end_time, environment):
         sl = slice(-to_rel, None, 1)
 
-        Release.initialize_LEs_post_substance(self, to_rel, sc, start_time, end_time, environment)
+        Release.initialize_elements_post_substance(self, to_rel, sc, start_time, end_time, environment)
         self._init_rise_vel.initialize(to_rel, sc, sc.substance)
 
 class VerticalPlumeRelease(Release):
@@ -1314,7 +1509,7 @@ class VerticalPlumeRelease(Release):
         :type start_positions: (num_elements, 3) numpy array of float64
             -- (long, lat, z)
         '''
-        super(VerticalPlumeRelease, self).__init__(release_time=release_time, **kwargs)
+        super().__init__(release_time=release_time, **kwargs)
 
         self.start_position = np.array(start_position,
                                        dtype=world_point_type).reshape((3, ))
@@ -1403,8 +1598,7 @@ class InitElemsFromFile(Release):
         if release_time is None:
             release_time = self._init_data.pop('current_time_stamp').item()
 
-        super(InitElemsFromFile,
-              self).__init__(release_time, len(self._init_data['positions']))
+        super().__init__(release_time, len(self._init_data['positions']))
 
         self.set_newparticle_positions = self._set_data_arrays
 
@@ -1428,7 +1622,7 @@ class InitElemsFromFile(Release):
         is invalid. Start time is invalid if it is after the Spill's
         releasetime
         '''
-        super(InitElemsFromFile, self).num_elements_to_release(current_time,
+        super().num_elements_to_release(current_time,
                                                                time_step)
         if self.start_time_invalid:
             return 0
