@@ -27,7 +27,7 @@ except ImportError:
     raise
 
 
-# ruff: noqa: B019
+# ruff: noqa: B019  # using lru_cache on methods.
 
 class TamocOil(WeatheringOil):
     """

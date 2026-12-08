@@ -64,6 +64,8 @@ class Substance(GnomeId):
     _schema = SubstanceSchema
     _ref_as = 'substance'
 
+    is_weatherable = False
+
     def __init__(self,
                  # defaults are in InitWindages -- probably a bad idea, but for now...
                  windage_range=None,
@@ -100,12 +102,6 @@ class Substance(GnomeId):
         self.array_types.update(self._windage_init.array_types)
 
 
-        # if windage_range is None:
-        # if windage_range != (.01, .04):
-        #     self.windage_range = windage_range
-        # if windage_persist != 900:
-        #     self.windage_persist = windage_persist
-
         try:
             self.standard_density = standard_density
         except AttributeError:
@@ -127,16 +123,16 @@ class Substance(GnomeId):
             arr.update(init.all_array_types)
         return arr
 
-    # fixme: can't we make this a regular attribute??
-    @property
-    def is_weatherable(self):
-        if not hasattr(self, '_is_weatherable'):
-            self._is_weatherable = True
-        return self._is_weatherable
+    # # fixme: can't we make this a regular attribute??
+    # @property
+    # def is_weatherable(self):
+    #     if not hasattr(self, '_is_weatherable'):
+    #         self._is_weatherable = True
+    #     return self._is_weatherable
 
-    @is_weatherable.setter
-    def is_weatherable(self, val):
-        self._is_weatherable = True if val else False
+    # @is_weatherable.setter
+    # def is_weatherable(self, val):
+    #     self._is_weatherable = True if val else False
     '''
     Windage range/persist are important enough to receive properties on the
     Substance.
@@ -307,7 +303,6 @@ class SubsurfaceSubstance(NonWeatheringSubstance):
         init = InitRiseVelFromDropletSizeFromDist(distribution=distribution)
         self.initializers.append(init)
         self.array_types.update(init.array_types)
-
 
 
 # so old save files will work

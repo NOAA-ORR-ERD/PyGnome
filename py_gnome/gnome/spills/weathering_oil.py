@@ -81,7 +81,7 @@ class WeatheringOil(Substance):
 
         Maybe more should be included? but hopefully that's the only thing that changes on the model run.
         """
-        return hash(id(self), self.mass_fraction.tobytes())
+        return hash((id(self), self.mass_fraction.tobytes()),)
 
     def __deepcopy__(self, memo):
         """
@@ -127,8 +127,8 @@ class WeatheringOil(Substance):
 
         '''
         # subclasses should call:
-        # super().initialize_elements(to_rel, arrs)
-        raise NotImplementedError
+        super().initialize_elements(to_rel, arrs)
+        pass
 
     def vapor_pressure(self, temp, atmos_pressure=101325.0):
         """

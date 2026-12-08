@@ -96,7 +96,8 @@ class Emulsification(Weatherer):
                 # substance does not contain any surface_weathering LEs
                 return
 
-            product_type = substance.get('product_type')
+            # product_type = substance.get('product_type')
+            product_type = substance.product_type
             if product_type == 'Refined':
                 data['frac_water'][:] = 0.0	# since there can only be one product type this could be return...
                 return	# since there can only be one product type this could be return...
@@ -222,10 +223,11 @@ class Emulsification(Weatherer):
             # get from database bullwinkle (could be overridden by user)
             #emul_constant = substance.get('bullwinkle_fraction')
             # will want to check if user set a value, and change the interface since there is no longer a bullwinkle
+
             emul_constant = substance.bullwinkle
 
             # max water content fraction - get from database
-            Y_max = substance.get('emulsion_water_fraction_max')
+            Y_max = substance.emulsion_water_fraction_max
 
             # doesn't emulsify, avoid the nans
             if Y_max <= 0:
@@ -269,7 +271,7 @@ class Emulsification(Weatherer):
             emul_constant = substance.bullwinkle_fraction
 
             # max water content fraction - get from database
-            Y_max = substance.get('emulsion_water_fraction_max')
+            Y_max = substance.emulsion_water_fraction_max
 
             # doesn't emulsify, avoid the nans
             if Y_max <= 0:
@@ -406,7 +408,6 @@ class Emulsification(Weatherer):
         wind_speed = self.waves.get_emulsification_wind(points, model_time).reshape(-1)
 
         # water uptake rate constant - get this from database
-        #K0Y = substance.get('k0y')
         K0Y = 2.02E-06
 
         k_emul = 6.0 * K0Y * wind_speed * wind_speed / constants.drop_max

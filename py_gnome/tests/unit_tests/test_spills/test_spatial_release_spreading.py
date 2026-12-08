@@ -44,12 +44,15 @@ class TestNESDISRelease:
                       )  
     
     # step 1 ---- add environment objects
-        model.environment += [constant_wind(1, 0), Water(temperature=25.0 + 273.15), Waves()]   
+        wind = constant_wind(1, 0)
+        water = Water(temperature=25.0 + 273.15)
+        waves = Waves()
+        model.environment += [wind, water, waves]
         
     # step 2 ---- add a spill object
         spill = self.polygon_spill(filename = sample_nesdis_shapefile,
                                    substance = gs.GnomeOil(test_oil),
-                                   water = model.environment[-2],
+                                   water = water,
                                    amount=amount,
                                    units='bbl')
         model.spills += spill        
@@ -59,9 +62,9 @@ class TestNESDISRelease:
         #model.movers += SimpleMover(velocity=(1., -1., 0.))
                 
     # step 4 ---- add weatherer objects
-        model.weatherers  += [Evaporation(model.environment[-2], model.environment[-3]), 
-                              NaturalDispersion(model.environment[-1], model.environment[-2]),
-                              FayGravityViscous()]    
+        model.weatherers  += [Evaporation(water, wind),
+                              NaturalDispersion(waves, water),
+                              FayGravityViscous()]  #Fixme: should this be added explicitly???
 
     # step 5 ---- add an outputter
         model.outputters += WeatheringOutput()

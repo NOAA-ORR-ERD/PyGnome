@@ -15,7 +15,7 @@ from .weathering_oil import WeatheringOil, WeatheringOilSchema
 
 # ruff: noqa: B019  # using lru_cache on methods.
 
-class Density(object):
+class Density():
     def __init__(self, kg_m_3, ref_temp_k, weathering=0):
        self.kg_m_3 = kg_m_3
        self.ref_temp_k = ref_temp_k
@@ -150,6 +150,7 @@ class GnomeOil(WeatheringOil):
         self._set_up_array_types()
 
     def from_adiosdb_file(self, filename, kwargs):
+        ## Fixme -- what's with the kwargs here???
         try:
             import adios_db  # noqa: F401
             from adios_db.computation.gnome_oil import make_gnome_oil
@@ -159,20 +160,22 @@ class GnomeOil(WeatheringOil):
             raise ImportError(msg) from err
 
         oil_obj = Oil_db.from_file(filename)
-        oil_name = oil_obj.metadata.name
 
         try:
             oil_dict = make_gnome_oil(oil_obj)
         except Exception as err:
             raise ValueError("selected oil is not suitable for Gnome") from err
 
-        oil_dict['name'] = oil_name
+        # remove sara_type if it's there -- no longer needed
+        oil_dict.pop('sara_type', None)
+
         kwargs.update(oil_dict)
 
     def _init_from_json(
         self,
         # Physical properties
         *,  # the rest are all keyword only
+        adios_oil_id=None,
         api,
         pour_point,
         solubility,  # kg/m^3
@@ -194,8 +197,7 @@ class GnomeOil(WeatheringOil):
         boiling_point,
         molecular_weight,
         component_density,
-        adios_oil_id=None,
-        k0y=None,
+#        k0y=None,  # # water uptake rate constant (hard-coded in emulsification code)
         num_components=None,
         **kwargs,
     ):
@@ -239,7 +241,7 @@ class GnomeOil(WeatheringOil):
         self._set_pc_values('component_density', component_density)
         self._k_v2 = None  # decay constant for viscosity curve
         self._visc_A = None  # constant for viscosity curve
-        self.k0y = k0y
+        # self.k0y = k0y  #emulsification water uptake constant (hard-coded in emulsion code)
 
         return kwargs
 
