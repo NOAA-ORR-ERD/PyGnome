@@ -29,10 +29,8 @@ jobs:
       working-directory: py_gnome
       run: |
         pixi run -e build${{ matrix.environment }} build_wheel
-        ls -a
 
     - name: Run Tests
       working-directory: py_gnome
       run: |
-        ls -a
         pixi run -e test${{ matrix.environment }} test
