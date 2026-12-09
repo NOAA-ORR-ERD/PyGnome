@@ -23,12 +23,14 @@ jobs:
       with:
         cache: true
         manifest-path: py_gnome/pixi.toml
-        environments: ${{ matrix.environment }}
+        environments: test${{ matrix.environment }}
 
     - name: Build Wheel
       working-directory: py_gnome
       run: pixi run -e build${{ matrix.environment }} build_wheel
+      run: ls -a
 
     - name: Run Tests
       working-directory: py_gnome
+      run: ls -a
       run: pixi run -e test${{ matrix.environment }} test
