@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, macos-15-intel, windows-latest, ubuntu-latest]
-        environment: [ test312, test313 ]
+        environment: [ "312", "313" ]
 
     runs-on: ${{ matrix.os }}
 
@@ -25,6 +25,10 @@ jobs:
         manifest-path: py_gnome/pixi.toml
         environments: ${{ matrix.environment }}
 
+    - name: Build Wheel
+      working-directory: py_gnome
+      run: pixi run -e build${{ matrix.environment }} build_wheel
+
     - name: Run Tests
       working-directory: py_gnome
-      run: pixi run -e ${{ matrix.environment }} test
+      run: pixi run -e test${{ matrix.environment }} test
