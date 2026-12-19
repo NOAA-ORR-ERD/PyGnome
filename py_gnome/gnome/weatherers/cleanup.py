@@ -61,16 +61,10 @@ class RemoveMass(object):
         if not self.active:
             return
 
-        self._timestep = time_step
         dt = timedelta(seconds=time_step)
-
-        if (model_time < self.active_range[0]):
-            self._timestep = time_step - (self.active_range[0] -
-                                          model_time).total_seconds()
-
-        if (self.active_range[1] < model_time + dt):
-            self._timestep = (self.active_range[1] -
-                              model_time).total_seconds()
+        start = max(model_time, self.active_range[0])
+        stop = min(model_time + dt, self.active_range[1])
+        self._timestep = max(0.0, (stop - start).total_seconds())
 
     def prepare_for_model_step(self, sc, time_step, model_time):
         '''
@@ -351,7 +345,7 @@ class Skimmer(CleanUpBase):
         for substance, data in sc.itersubstancedata(self.array_types, fate_status='skim'):
 
             if len(data['mass']) == 0:
-                return
+                continue
 
             rm_amount = self._rate * self._avg_frac_oil(data) * self._timestep
             rm_mass = self._get_mass(substance,
@@ -359,6 +353,8 @@ class Skimmer(CleanUpBase):
                                      self.units) * self.efficiency
 
             total_mass = data['mass'].sum()
+            if total_mass <= 0:
+                continue
             rm_mass_frac = min(rm_mass / total_mass, 1.0)
             rm_mass = rm_mass_frac * total_mass
 
@@ -602,7 +598,8 @@ class Burn(CleanUpBase):
             _si_thickness = uc.convert('Length', self.thickness_units, 'm',
                                        self.thickness)
 
-            mass_to_remove = (self.efficiency *
+            eff = self._set_efficiency(sc['positions'], model_time)
+            mass_to_remove = (eff *
                               self._get_mass(substance,
                                              _si_area * _si_thickness, 'm^3'))
 
@@ -675,11 +672,16 @@ class Burn(CleanUpBase):
                               "Else using 100% efficiency")
 
             self.efficiency = 1.0
+            return 1.0
 
         if self.efficiency is None:
-            # get it from wind
-            ws = self.wind.get_value(points, model_time)
-            self.efficiency = np.where(ws > (1. / 0.07), 0, 1 - 0.07 * ws)
+            # get it from wind without overwriting self.efficiency
+            ws = self.get_wind_speed(points, model_time)
+            eff = np.where(ws > (1. / 0.07), 0.0, 1.0 - 0.07 * ws)
+            eff = np.clip(eff, 0.0, 1.0)
+            return float(np.mean(eff)) if np.size(eff) > 0 else 1.0
+
+        return self.efficiency
 
     def weather_elements(self, sc, time_step, model_time):
         '''
@@ -694,18 +696,20 @@ class Burn(CleanUpBase):
 
         for substance, data in sc.itersubstancedata(self.array_types, fate_status='burn'):
             if len(data['mass']) == 0:
-                return
+                continue
 
             points = sc['positions']
-            self._set_efficiency(points, model_time)
+            eff = self._set_efficiency(points, model_time)
 
             # scale rate by efficiency
             # this is volume of oil burned - need to get mass from this
             vol_oil_burned = (self._oil_vol_burnrate *
-                              self.efficiency *
+                              eff *
                               self._timestep)
 
             burn_mass = data['mass'].sum()
+            if burn_mass <= 0:
+                continue
 
             rm_mass = self._get_mass(substance, vol_oil_burned, 'm^3')
             if rm_mass > burn_mass:
@@ -828,32 +832,37 @@ class ChemicalDispersion(CleanUpBase):
                     mass += spill.get_mass()
 
             # get current mass instead of initial mass since user sets a rate rather than an amount
+            curr_mass = 0.0
             for substance, data in sc.itersubstancedata(self.array_types, fate_status='surface_weather'):
                 curr_mass = data['mass'].sum()
 
+            eff = self._set_efficiency(sc['positions'], model_time)
             # rm_total_mass_si = mass * self.fraction_sprayed
-            rm_total_mass_si = curr_mass * self.fraction_sprayed * self.efficiency
+            rm_total_mass_si = curr_mass * self.fraction_sprayed * eff
             # the mass to remove is actual oil mass not mass of oil/water
             # mixture
             self._update_LE_status_codes(sc, bt_fate.disperse,
                                          substance, rm_total_mass_si,
                                          oilwater_mix=False)
 
-            self._rate = (rm_total_mass_si /
-                          (self.active_range[1] - self.active_range[0])
-                          .total_seconds())
+            duration = (self.active_range[1] - self.active_range[0]).total_seconds()
+            if self.efficiency is None:
+                self._rate = (curr_mass * self.fraction_sprayed) / duration
+            else:
+                self._rate = rm_total_mass_si / duration
 
     def _set_efficiency(self, points, model_time):
         if self.efficiency is None:
-            # if wave height > 6.4 m, we get negative results - log and
-            # reset to 0 if this occurs
-            # can efficiency go to 0? Is there a minimum threshold?
+            # if wave height > 6.4 m, we get negative results - reset to 0 if
+            # this occurs
             w = 0.3 * self.waves.get_value(points, model_time)[0]
             efficiency = (0.241 + 0.587*w - 0.191*w**2 +
                           0.02616*w**3 - 0.0016 * w**4 -
                           0.000037*w**5)
-            np.clip(efficiency, 0, None)
-            self.efficiency = efficiency
+            efficiency = np.clip(efficiency, 0.0, 1.0)
+            return float(np.mean(efficiency)) if np.size(efficiency) > 0 else 0.0
+
+        return self.efficiency
 
     def weather_elements(self, sc, time_step, model_time):
         'for now just take away 0.1% at every step'
@@ -865,12 +874,16 @@ class ChemicalDispersion(CleanUpBase):
                 continue
 
             points = sc['positions']
-            self._set_efficiency(points, model_time)
+            eff = self._set_efficiency(points, model_time)
 
-            # rate includes efficiency
-            rm_mass = self._rate * self._timestep
+            # rate includes efficiency when static efficiency is configured
+            rm_mass = (self._rate * eff * self._timestep
+                       if self.efficiency is None
+                       else self._rate * self._timestep)
 
             total_mass = data['mass'].sum()
+            if total_mass <= 0:
+                continue
             rm_mass_frac = min(rm_mass / total_mass, 1.0)
             rm_mass = rm_mass_frac * total_mass
 

@@ -244,7 +244,7 @@ class Waves(Environment):
         TODO: This implementation should be in a utility function.
         It should not be part of the Waves management object itself.
         '''
-        if H == 0 or U == 0:
+        if H <= 0 or U <= 0:
             return 0
 
         c_ub = 100
@@ -253,6 +253,11 @@ class Waves(Environment):
         w_p = PiersonMoskowitz.peak_angular_frequency(U)
 
         z_0 = 1200 * H * ((H / (2 * np.pi * c_p)) * w_p)**4.5
+        if z_0 <= 0 or z_0 >= 10.0:
+            raise ValueError(
+                f"Surface roughness z_0 ({z_0:.3f} m) must be in (0, 10) m "
+                "for log-wind profile"
+            )
         u_a = .4 * U / np.log(10 / z_0)
         u_c = .03 * u_a
         eps = c_ub * u_c**3 / H

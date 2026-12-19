@@ -477,9 +477,8 @@ class Dissolution(Weatherer):
             N_s = N_s_a * slick_area
         else:
             # multiple LE mass components in a 2D array
-            N_s_a = (0.01 * np.prod((U_10 / 3600.0))
-                      *
-                     (c_oil / k_ow))
+            N_s_a = (0.01 * (U_10 / 3600.0)
+                     * (c_oil / k_ow))
 
             # with printoptions(precision=2):
             #     print 'N_s_a = ', N_s_a
@@ -499,7 +498,7 @@ class Dissolution(Weatherer):
 
             if len(data['mass']) == 0:
                 # data does not contain any surface_weathering LEs
-                return
+                continue
 
             # print ('dissolution: mass_components = {}'
             #        .format(data['mass_components'].sum(1)))

@@ -227,9 +227,9 @@ class Emulsification(Weatherer):
             # max water content fraction - get from database
             Y_max = substance.get('emulsion_water_fraction_max')
 
-            # doesn't emulsify, avoid the nans
-            if Y_max <= 0:
-                return
+            # doesn't emulsify (or invalid 100%+ water fraction), avoid nans/div0
+            if Y_max <= 0 or Y_max >= 1.0:
+                continue
             S_max = (6. / constants.drop_min) * (Y_max / (1.0 - Y_max))
 
             #sc.mass_balance['water_content'] += \
@@ -259,7 +259,7 @@ class Emulsification(Weatherer):
 
             # what is this check for? why age?
             if len(data['age']) == 0:
-                return
+                continue
 
             points = data['positions']
             k_emul = self._water_uptake_coeff(points, model_time, substance)
@@ -271,9 +271,9 @@ class Emulsification(Weatherer):
             # max water content fraction - get from database
             Y_max = substance.get('emulsion_water_fraction_max')
 
-            # doesn't emulsify, avoid the nans
-            if Y_max <= 0:
-                return
+            # doesn't emulsify (or invalid 100%+ water fraction), avoid nans/div0
+            if Y_max <= 0 or Y_max >= 1.0:
+                continue
             S_max = (6. / constants.drop_min) * (Y_max / (1.0 - Y_max))
 
             emulsify_oil(time_step,
