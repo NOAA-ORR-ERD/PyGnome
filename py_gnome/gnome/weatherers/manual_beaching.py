@@ -200,10 +200,13 @@ class Beaching(RemoveMass, Weatherer):
             try:
                 dm = uc.convert('mass', self.units, 'kg', dv)
             except uc.InvalidUnitError:  # not mass
-                volume = uc.convert('volume', self.units, 'm^3', dv)
+                try:
+                    volume = uc.convert('volume', self.units, 'm^3', dv)
+                except uc.InvalidUnitError:  # not volume either
+                    raise ValueError(
+                        f"{self.units} is not a valid unit for beached oil"
+                    )
                 dm = volume * substance.standard_density
-            except uc.InvalidUnitError:  # not volume either
-                raise ValueError(f"{self.unit} is not a valid unit for beached oil")
             # if unit_type == 'mass':
             #     dm = uc.convert('mass', self.units, 'kg', dv)
             # elif unit_type == 'volume':

@@ -138,8 +138,11 @@ class Evaporation(Weatherer):
 # term for Schmidt number
 
         # estimate puddle diameter from area
-        puddle_diameter = 2. * np.sqrt(data['area'] / data['vol_frac_le_st']) / np.sqrt(np.pi)
-        puddle_diameter = np.clip(puddle_diameter,a_min=1.,a_max=None)
+        ratio = np.zeros_like(data['area'], dtype=np.float64)
+        vf_valid = (data['vol_frac_le_st'] > 0.0) & (data['area'] > 0.0)
+        np.divide(data['area'], data['vol_frac_le_st'], out=ratio, where=vf_valid)
+        puddle_diameter = 2. * np.sqrt(ratio) / np.sqrt(np.pi)
+        puddle_diameter = np.clip(puddle_diameter, a_min=1., a_max=None)
         puddle_diameter = puddle_diameter ** (-1./9.)
         # d_numer = -1/rho * f_diff.reshape(-1, 1) * K * vp
         # d_denom = (data['thickness'] * constants.gas_constant *
@@ -150,7 +153,14 @@ class Evaporation(Weatherer):
         # of data - left sum_frac_mw, which is a copy but easier to
         # read/understand
 
-        edc = ((-data['area'] * f_diff * K * puddle_diameter / (constants.gas_constant * water_temp * sum_mi_mw)).reshape(-1, 1)* vp * Schmidt_term )
+        denom = constants.gas_constant * water_temp * sum_mi_mw
+        coeff = np.zeros_like(denom, dtype=np.float64)
+        valid = denom > 0.0
+        np.divide(-data['area'] * f_diff * K * puddle_diameter,
+                  denom,
+                  out=coeff,
+                  where=valid)
+        edc = coeff.reshape(-1, 1) * vp * Schmidt_term
 
         data['evap_decay_constant'][:, :len(vp)] = edc
 
@@ -275,17 +285,20 @@ class BlobEvaporation(Evaporation):
         # for now, for testing, assume instantaneous spill so get the
         # mass of the blob
         sum_mi_mw = (data['mass_components'][:, :].sum(0) / mw).sum()
-        const = -(f_diff * K * vp /
-                  (constants.gas_constant * water_temp * sum_mi_mw))
+        if sum_mi_mw > 0.0:
+            const = -(f_diff * K * vp /
+                      (constants.gas_constant * water_temp * sum_mi_mw))
+        else:
+            const = 0.0
 
         # do it the same way for initial and all subsequent times
         blob_area = data['area'][0] * len(data['area'])
         t = data['age'][0]
-        if t == 0:
+        if t == 0 or time_step == 0:
             int_area = blob_area
         else:
             int_area = (blob_area * 2./3 *
-                        ((t + time_step)**(3./2)/np.sqrt(t) - t))
+                        ((t + time_step)**(3./2)/np.sqrt(t) - t) / time_step)
         data['evap_decay_constant'][:, :] = const * int_area
 
         self.logger.debug(self._pid + 'max decay: {0}, min decay: {1}'.

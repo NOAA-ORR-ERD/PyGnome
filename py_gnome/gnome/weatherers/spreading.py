@@ -512,14 +512,17 @@ class FayGravityViscous(Weatherer):
             msg = "use init_area for age == 0"
             raise ValueError(msg)
 
-        t0 = self._gravity_spreading_t0(water_viscosity,
-                                           relative_buoyancy,
-                                           blob_init_vol[0],
-                                           self.spreading_const)
+        t0 = np.empty_like(blob_init_vol, dtype=np.float64)
+        for vol in np.unique(blob_init_vol):
+            v_mask = blob_init_vol == vol
+            t0[v_mask] = self._gravity_spreading_t0(water_viscosity,
+                                                    relative_buoyancy,
+                                                    float(vol),
+                                                    self.spreading_const)
         # once the area computed from previous ts is larger than the max_area_le at current ts area needs to remain
         #mask = np.logical_and(age > t0, area * (1.0 + 1.e-14) < max_area_le)
         mask = np.logical_and(age > t0, area < max_area_le)
-        s_mask = np.logical_and(mask, area > 0.0)
+        s_mask = np.logical_and(mask, np.logical_and(area > 0.0, vol_frac_le_st > 0.0))
         if len(area[s_mask]) > 0:
 
             C = (PI *
@@ -653,7 +656,10 @@ class FayGravityViscous(Weatherer):
             for s_num in np.unique(data['spill_num']):
                 s_mask = data['spill_num'] == s_num
 # change maximum area here
-                data['max_area_le'][s_mask] = (data['init_mass'][s_mask] / data['density'][s_mask]) / self.thickness_limit
+                dens = data['density'][s_mask]
+                max_a = np.zeros_like(dens, dtype=np.float64)
+                np.divide(data['init_mass'][s_mask], dens, out=max_a, where=dens > 0.0)
+                data['max_area_le'][s_mask] = max_a / self.thickness_limit
 # change maximum area here
 #                if count != 0:
 #                   tmp = int(r_time_scale * sc.total_num_release[s_num] / sc.release_duration[s_num])

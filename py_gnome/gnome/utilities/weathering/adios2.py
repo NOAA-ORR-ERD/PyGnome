@@ -72,7 +72,7 @@ class Adios2(object):
                Is this s bit low??? 32 m/s -> T=15.7 s
         """
         if wave_height is None:
-            ws = U * 0.71 * U ** 1.23  # fixme -- linear for large windspeed?
+            ws = np.where(U < 4.433049525859078, 0.71 * U ** 1.23, U)
 
             if fetch is None:
                 T = 0.83 * ws

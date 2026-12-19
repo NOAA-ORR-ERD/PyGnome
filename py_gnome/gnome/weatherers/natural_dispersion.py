@@ -148,29 +148,25 @@ class NaturalDispersion(Weatherer):
                         V_entrain,
                         ka)
 
-            sc.mass_balance['natural_dispersion'] += np.sum(disp[:])
-
-            if data['mass'].sum() > 0:
-                disp_mass_frac = np.sum(disp[:]) / data['mass'].sum()
-
-                if disp_mass_frac > 1:
-                    disp_mass_frac = 1
+            total_mass = data['mass'].sum()
+            if total_mass > 0:
+                disp_mass_frac = float(np.clip(np.sum(disp[:]) / total_mass, 0.0, 1.0))
             else:
-                disp_mass_frac = 0
+                disp_mass_frac = 0.0
+
+            sc.mass_balance['natural_dispersion'] += disp_mass_frac * total_mass
 
             data['mass_components'] = ((1 - disp_mass_frac) *
                                        data['mass_components'])
             data['mass'] = data['mass_components'].sum(1)
 
-            sc.mass_balance['sedimentation'] += np.sum(sed[:])
-
-            if data['mass'].sum() > 0:
-                sed_mass_frac = np.sum(sed[:]) / data['mass'].sum()
-
-                if sed_mass_frac > 1:
-                    sed_mass_frac = 1
+            total_mass = data['mass'].sum()
+            if total_mass > 0:
+                sed_mass_frac = float(np.clip(np.sum(sed[:]) / total_mass, 0.0, 1.0))
             else:
-                sed_mass_frac = 0
+                sed_mass_frac = 0.0
+
+            sc.mass_balance['sedimentation'] += sed_mass_frac * total_mass
 
             data['mass_components'] = ((1 - sed_mass_frac) *
                                        data['mass_components'])
@@ -209,7 +205,16 @@ class NaturalDispersion(Weatherer):
         sigma_o_w = 3.5e-2 # unit N/m
         H0 = wave_height / 0.707 # significant wave height
 
-        d_oil = 4.0 * np.sqrt(sigma_o_w / (constants.gravity * (rho_w - density))) # maximum stable droplet diameter
+        valid = (density > 0.0) & (density < rho_w) & (frac_water < 1.0)
+        disp_mask = valid & (area > 0.0)
+
+        disp_out[~disp_mask] = 0.0
+        droplet_avg_size[~valid] = 0.0
+
+        d_oil = np.zeros_like(density, dtype=np.float64)
+        d_oil[valid] = 4.0 * np.sqrt(
+            sigma_o_w / (constants.gravity * (rho_w - density[valid]))
+        )  # maximum stable droplet diameter
         dynamic_visc = viscosity * density
 
         # parameter values estimated by Li et al., (2017)
@@ -223,21 +228,24 @@ class NaturalDispersion(Weatherer):
         # a factor added to adjust volume fraction from 200 micron to 70 micron
         factor = 0.11
 
-        Weber = rho_w * constants.gravity * H0 * d_oil / sigma_o_w # Weber number
-        Ohnesorge = dynamic_visc / np.sqrt(density * sigma_o_w * d_oil) # Ohnesorge number
-        Q_oil = a * (Weber**b) * (Ohnesorge**c)
+        thickness = np.zeros_like(mass, dtype=np.float64)
+        if np.any(disp_mask):
+            Vemul = (mass[disp_mask] / density[disp_mask]) / (1.0 - frac_water[disp_mask])
+            thickness[disp_mask] = Vemul / area[disp_mask]
 
-        s_mask = area > 0
-        Vemul = (mass[s_mask] / density[s_mask])  / (1.0 - frac_water[s_mask]);
-        thickness = Vemul / area[s_mask];
-
-        Q_disp = density[s_mask] * thickness * frac_breaking_waves[s_mask] * Q_oil[s_mask] * (1.0 - frac_water[s_mask]) * area[s_mask]
-        # print(area[s_mask], area)
-        disp_out[s_mask] = factor * Q_disp * time_step
-
-        droplet_avg_size[s_mask] = d_oil[s_mask] * r * (Ohnesorge[s_mask]**p) * (Weber[s_mask]**q)
-
-
+            d_m = d_oil[disp_mask]
+            weber = rho_w * constants.gravity * H0[disp_mask] * d_m / sigma_o_w  # Weber number
+            ohnesorge = dynamic_visc[disp_mask] / np.sqrt(density[disp_mask] * sigma_o_w * d_m)  # Ohnesorge number
+            pos = (weber > 0.0) & (ohnesorge > 0.0)
+            if np.any(pos):
+                idx = np.flatnonzero(disp_mask)[pos]
+                w_p = weber[pos]
+                o_p = ohnesorge[pos]
+                Q_oil = a * (w_p**b) * (o_p**c)
+                Q_disp = (density[idx] * thickness[idx] * frac_breaking_waves[idx]
+                          * Q_oil * (1.0 - frac_water[idx]) * area[idx])
+                disp_out[idx] = factor * Q_disp * time_step
+                droplet_avg_size[idx] = d_oil[idx] * r * (o_p**p) * (w_p**q)
 
         # sedimentation algorithm below
         droplet = 0.613 * thickness
@@ -256,14 +264,15 @@ class NaturalDispersion(Weatherer):
 
         q_refloat = C_Roy * C_disp * V_refloat * area
 
-        C_oil = (q_refloat * time_step / (speed * time_step + 1.5 * wave_height))
-        #print('C_oil', C_oil[0])
-        # mass rate of oil loss due to sedimentation
-        Q_sed = (1.6 * ka * np.sqrt(wave_height * disp_wave_energy * frac_breaking_waves / (rho_w * visc_w)) * C_oil * sediment)
-
-
-        s_mask = np.logical_and(sediment > 0.0, thickness >= 1.0e-4)
-        sed_out[s_mask] = (1.0 - frac_water[s_mask]) * Q_sed[s_mask] * time_step
+        sed_denom = speed * time_step + 1.5 * wave_height
+        s_mask = valid & (sediment > 0.0) & (thickness >= 1.0e-4) & (sed_denom > 0.0)
+        sed_out[~s_mask] = 0.0
+        if np.any(s_mask):
+            C_oil = q_refloat[s_mask] * time_step / sed_denom[s_mask]
+            # mass rate of oil loss due to sedimentation
+            Q_sed = (1.6 * ka * np.sqrt(wave_height[s_mask] * disp_wave_energy[s_mask]
+                     * frac_breaking_waves[s_mask] / (rho_w * visc_w)) * C_oil * sediment)
+            sed_out[s_mask] = (1.0 - frac_water[s_mask]) * Q_sed * time_step
 
         s_mask = (disp_out + sed_out) > mass
         disp_out[s_mask] = (disp_out[s_mask] / (disp_out[s_mask] + sed_out[s_mask])) * mass[s_mask]
@@ -309,7 +318,7 @@ class NaturalDispersion(Weatherer):
         for i, (rho, mass_elem, visc, Y, A) in enumerate(zip(density, mass,
                                                         viscosity, frac_water,
                                                         area)):
-            if Y >= 1:
+            if Y >= 1 or rho <= 0:
                disp_out[i] = 0.0
                sed_out[i] = 0.0
                droplet_avg_size[i] = 0.0
@@ -343,12 +352,16 @@ class NaturalDispersion(Weatherer):
                # (kg/m2-sec) mass rate of emulsion
                q_refloat = C_Roy[i] * C_disp[i] * V_refloat * A
 
-               C_oil = (q_refloat * time_step / (speed * time_step + 1.5 * H_rms[i]))
-               # print('C_oil', C_oil)
-               # mass rate of oil loss due to sedimentation
-               Q_sed = (1.6 * ka * np.sqrt(H_rms[i] * D_e[i] * f_bw[i] / (rho_w * visc_w)) * C_oil * sediment)
+               sed_denom = speed * time_step + 1.5 * H_rms[i]
+               if sed_denom > 0.0:
+                  C_oil = (q_refloat * time_step / sed_denom)
+                  # print('C_oil', C_oil)
+                  # mass rate of oil loss due to sedimentation
+                  Q_sed = (1.6 * ka * np.sqrt(H_rms[i] * D_e[i] * f_bw[i] / (rho_w * visc_w)) * C_oil * sediment)
 
-               d_sed_out = (1.0 - Y) * Q_sed * time_step
+                  d_sed_out = (1.0 - Y) * Q_sed * time_step
+               else:
+                  d_sed_out = 0.0
             else:
                d_sed_out = 0.0
 

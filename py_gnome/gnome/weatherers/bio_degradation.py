@@ -134,8 +134,10 @@ class Biodegradation(Weatherer):
               data['mass_components'] - mass of pseudocomponents
          '''
 
+        prev_yield_factor = (0.0 if self.prev_yield_factor is None
+                             else self.prev_yield_factor)
         mass_biodegradated = (data['mass_components']
-                              * np.exp(np.outer(self.prev_yield_factor - yield_factor,
+                              * np.exp(np.outer(prev_yield_factor - yield_factor,
                               6.0 * K)))
 
         return mass_biodegradated
@@ -212,12 +214,14 @@ class Biodegradation(Weatherer):
             #        units -- i.e. per second
             K_comp_rates = K_comp_rates / (60 * 60 * 24) * time_step
 
-            self.previous_yield_factor = data['yield_factor']
+            self.prev_yield_factor = np.array(data['yield_factor'],
+                                              dtype=np.float64,
+                                              copy=True)
             # calculate yield factor (specific surface)
-            if np.any(data['droplet_avg_size']):
-                data['yield_factor'] = 1.0 / (data['droplet_avg_size'] * data['density'])
-            else:
-                data['yield_factor'] = 0.0
+            denom = data['droplet_avg_size'] * data['density']
+            new_yield_factor = np.zeros_like(denom, dtype=np.float64)
+            np.divide(1.0, denom, out=new_yield_factor, where=denom > 0.0)
+            data['yield_factor'] = new_yield_factor
 
             # calculate the mass over time step
             bio_deg = self.bio_degradate_oil(K_comp_rates, data, data['yield_factor'])
